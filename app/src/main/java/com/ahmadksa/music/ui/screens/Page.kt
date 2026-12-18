@@ -42,6 +42,7 @@ fun Page(
                 subtitle = subtitle?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
                 navigationIcon = { if (showBack) BackButton(navigator::back) },
                 actions = actions,
+                expandedHeight = if (subtitle == null) 136.dp else 164.dp,
                 scrollBehavior = behavior,
                 windowInsets = TopAppBarDefaults.windowInsets,
                 colors = TopAppBarDefaults.topAppBarColors(

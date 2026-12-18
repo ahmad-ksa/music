@@ -8,6 +8,9 @@ plugins {
 
 val keystoreFile = rootProject.file("signing/release.keystore")
 val keystorePassword: String? = System.getenv("KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+    // Only present while the repository is private.
+    ?: rootProject.file("signing/keystore.password").takeIf { it.exists() }?.readText()?.trim()
+val buildNumber = (System.getenv("VERSION_CODE") ?: "1").toInt()
 
 android {
     namespace = "com.ahmadksa.music"
@@ -20,8 +23,8 @@ android {
         minSdk = 29
         targetSdk = 37
         // Increases with every CI run so each release installs as an update over the previous one.
-        versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-        versionName = "1.0.0"
+        versionCode = buildNumber
+        versionName = "1.0.$buildNumber"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

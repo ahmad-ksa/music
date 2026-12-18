@@ -13,6 +13,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -119,6 +120,9 @@ class WalkthroughTest {
         launch()
         assertEquals(14, songs().size)
         shot("01_home")
+        if (device.findObject(By.text(text(R.string.shuffle_all))) == null) {
+            device.swipe(device.displayWidth / 2, device.displayHeight / 2, device.displayWidth / 2, device.displayHeight / 10, 20)
+        }
         tap(R.string.shuffle_all)
         eventually("music plays") { player.isPlaying }
         val before = onMain { app.player.positionMs }
@@ -159,6 +163,12 @@ class WalkthroughTest {
         tapIcon(R.string.repeat_off)
         eventually("repeat all") { player.repeatMode == Player.REPEAT_MODE_ALL }
         tapIcon(R.string.playback_speed)
+        if (device.findObject(By.text("1.5×")) == null) {
+            // Short windows open the sheet half way.
+            device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 10, 20)
+            Thread.sleep(800)
+            device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 4, 20)
+        }
         find(By.text("1.5×")).click()
         eventually("speed") { player.speed == 1.5f }
         shot("07_speed")
@@ -272,8 +282,7 @@ class WalkthroughTest {
         Thread.sleep(2500)
         showVideoControls()
         shot("22_video", 600)
-        showVideoControls()
-        tapIcon(R.string.subtitles)
+        tapVideo(R.string.subtitles)
         shot("23_video_subtitles")
         device.pressBack()
         Thread.sleep(600)
@@ -281,8 +290,8 @@ class WalkthroughTest {
         val x = device.displayWidth * 9 / 10
         val y = device.displayHeight / 3
         device.executeShellCommand("input tap $x $y & input tap $x $y")
-        showVideoControls()
-        tapIcon(R.string.rotate)
+        tapVideo(R.string.rotate)
+        Thread.sleep(1500)
         showVideoControls()
         shot("24_video_rotated", 900)
         Thread.sleep(3000)
@@ -299,7 +308,6 @@ class WalkthroughTest {
         launch()
         play(songs())
         eventually("playing") { player.isPlaying }
-        device.pressHome()
         val manager = AppWidgetManager.getInstance(context)
         onMain { manager.requestPinAppWidget(ComponentName(context, PlayerWidgetReceiver::class.java), null, null) }
         device.wait(Until.findObject(By.textStartsWith("Add")), 6000)?.click()
@@ -311,6 +319,19 @@ class WalkthroughTest {
             it.click()
             eventually("widget pauses") { !player.isPlaying }
         }
+    }
+
+    /** The controls hide on their own, so a button can vanish between finding and tapping it. */
+    private fun tapVideo(id: Int) {
+        repeat(6) {
+            showVideoControls()
+            try {
+                device.findObject(By.desc(text(id)))?.let { button -> button.click(); return }
+            } catch (_: StaleObjectException) {
+                Thread.sleep(200)
+            }
+        }
+        throw AssertionError("Could not tap ${text(id)}")
     }
 
     private fun showVideoControls() {

@@ -89,9 +89,9 @@ fun OverlayHost() {
         null -> Unit
         is Overlay.SongMenu -> Sheet(close) { SongMenu(overlay.song, overlay.playlistId) }
         is Overlay.PickPlaylist -> Sheet(close) { PickPlaylist(overlay.songs) }
-        Overlay.SleepTimer -> Sheet(close) { SleepTimerSheet(close) }
-        Overlay.Speed -> Sheet(close) { SpeedSheet() }
-        Overlay.SortSongs -> Sheet(close) { SortSheet() }
+        Overlay.SleepTimer -> Sheet(close, scrolls = true) { SleepTimerSheet(close) }
+        Overlay.Speed -> Sheet(close, scrolls = true) { SpeedSheet() }
+        Overlay.SortSongs -> Sheet(close, scrolls = true) { SortSheet() }
         is Overlay.NewPlaylist -> NameDialog(R.string.new_playlist, R.string.create, "", close) { name ->
             state.app.scope.launch {
                 state.app.user.createPlaylist(name, overlay.songs.map { it.id })
@@ -132,10 +132,16 @@ fun OverlayHost() {
     }
 }
 
+/** @param scrolls for plain columns, which would be cut off in landscape; lists scroll by themselves. */
 @Composable
-private fun Sheet(onClose: () -> Unit, content: @Composable () -> Unit) {
+private fun Sheet(onClose: () -> Unit, scrolls: Boolean = false, content: @Composable () -> Unit) {
     ModalBottomSheet(onDismissRequest = onClose, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) { content() }
+        Column(
+            Modifier
+                .then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 16.dp),
+        ) { content() }
     }
 }
 

@@ -53,7 +53,7 @@ for i, (album, artist, year, a, b, titles) in enumerate(ALBUMS):
         if art: tags.add(APIC(3, "image/jpeg", 3, "", art))
         if n == 1: tags.add(USLT(3, "ara", "", LRC))
         tags.save(mp3)
-(out / "subs.srt").write_text("1\n00:00:01,000 --> 00:00:30,000\nترجمة تجريبية واضحة\n", encoding="utf-8")
+(out / "subs.srt").write_text("1\n00:00:01,000 --> 00:00:59,000\nترجمة تجريبية واضحة\n", encoding="utf-8")
 V = [("Movies/Aurora test 1080p.mkv", "gradients=s=1920x1080:r=30:speed=0.02:c0=0x0b1d51:c1=0x21d4a5:c2=0x7a2fd0:c3=0xff8a5b", True),
      ("Movies/Clips/Fractal.mp4", "mandelbrot=s=1280x720:r=30", False), ("Movies/Clips/Vertical story.mp4", "gradients=s=720x1280:r=30:speed=0.03:c0=0xff5a36:c1=0x2b1055:c2=0xffc857", False)]
 for name, src, subs in V:
