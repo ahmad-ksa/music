@@ -1,0 +1,21 @@
+{
+  "versionCode": 14,
+  "versionName": "1.0.14",
+  "url": "https://github.com/ahmad-ksa/music/raw/download/Nagham.apk",
+  "sizeBytes": 6866488,
+  "sha256": "619be9c6cd2b3f8da8fb073fc09681b47a250365b452dd491121783a112fa808",
+  "notes": {
+    "ar": [
+      "التطبيق يخبرك بالتحديثات ويثبّتها من داخله",
+      "سحب المشغل لإغلاقه صار سريعاً ولا يعلق",
+      "إغلاق التطبيق يغلق الفيديو وكل شيء معه",
+      "زر إغلاق في بطاقة التشغيل بالأعلى"
+    ],
+    "en": [
+      "Nagham tells you about updates and installs them itself",
+      "Swiping the player away is quick and never gets stuck",
+      "Closing the app closes the video and everything else",
+      "A close button on the media card"
+    ]
+  }
+}
