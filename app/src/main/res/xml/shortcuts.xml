@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_shuffle"
+        android:shortcutId="shuffle"
+        android:shortcutShortLabel="@string/shortcut_shuffle">
+        <intent
+            android:action="com.ahmadksa.music.SHUFFLE_ALL"
+            android:targetClass="com.ahmadksa.music.MainActivity"
+            android:targetPackage="com.ahmadksa.music" />
+    </shortcut>
+</shortcuts>

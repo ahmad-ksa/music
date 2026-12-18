@@ -95,7 +95,6 @@ dependencies {
     implementation(libs.compose.animation)
     implementation(libs.compose.tooling.preview)
     implementation(libs.material3)
-    implementation(libs.material3.navsuite)
     implementation(libs.icons.extended)
     implementation(libs.activity.compose)
     implementation(libs.core.ktx)
@@ -112,6 +111,7 @@ dependencies {
     implementation(libs.glance.material3)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)
+    implementation(libs.media3.inspector)
     implementation(libs.media3.ui)
     implementation(libs.media3.ui.compose)
     implementation(libs.palette)
@@ -125,6 +125,7 @@ dependencies {
     implementation(libs.reorderable)
 
     testImplementation(libs.junit)
+    testImplementation(libs.mockito)
     androidTestImplementation(libs.test.ext.junit)
     androidTestImplementation(libs.test.runner)
     androidTestImplementation(libs.test.uiautomator)

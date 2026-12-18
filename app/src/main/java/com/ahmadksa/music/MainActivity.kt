@@ -1,0 +1,151 @@
+package com.ahmadksa.music
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.MediaStore
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.SystemBarStyle
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import com.ahmadksa.music.data.AppSettings
+import com.ahmadksa.music.data.Song
+import com.ahmadksa.music.ui.AppRoot
+import com.ahmadksa.music.ui.components.ArtworkColors
+import com.ahmadksa.music.ui.components.ProvideHaptics
+import com.ahmadksa.music.ui.screens.WelcomeScreen
+import com.ahmadksa.music.ui.theme.NaghamTheme
+import com.ahmadksa.music.ui.theme.isDark
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class MainActivity : ComponentActivity() {
+    private val openPlayer = Channel<Unit>(Channel.CONFLATED)
+    private var settings by mutableStateOf<AppSettings?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Holds the splash until the theme is known, so the first frame has the right colours.
+        installSplashScreen().setKeepOnScreenCondition { settings == null }
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val app = container
+        lifecycleScope.launch { app.settings.settings.collect { settings = it } }
+        if (savedInstanceState == null) handle(intent)
+
+        setContent {
+            val current = settings ?: return@setContent
+            val player by app.player.state.collectAsStateWithLifecycle()
+            val library by app.media.library.collectAsStateWithLifecycle()
+            val song = player.nowPlaying?.songId?.let { library.songsById[it] }
+            val seed by produceState<Color?>(null, song?.albumId) {
+                value = song?.let { ArtworkColors.seedFor(this@MainActivity, it) }
+            }
+            val dark = current.isDark()
+            LaunchedEffect(dark) {
+                val style = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                enableEdgeToEdge(style, style)
+            }
+            var allowed by remember { mutableStateOf(app.media.canReadAudio()) }
+            LifecycleResumeEffect(Unit) {
+                // The user may have changed the permission in the system settings.
+                val now = app.media.canReadAudio()
+                if (now != allowed) {
+                    allowed = now
+                    app.media.refresh()
+                }
+                onPauseOrDispose { }
+            }
+            var deleting by remember { mutableStateOf<Song?>(null) }
+            val deleter = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+                deleting?.let { if (result.resultCode == Activity.RESULT_OK) app.player.removeSong(it.id) }
+                deleting = null
+                app.media.refresh()
+            }
+            NaghamTheme(current, seed) {
+                ProvideHaptics(current.haptics) {
+                    if (allowed) {
+                        LaunchedEffect(Unit) { app.player.connect() }
+                        AppRoot(
+                            app,
+                            remember { openPlayer.receiveAsFlow() },
+                            requestDelete = { target ->
+                                if (Build.VERSION.SDK_INT >= 30) {
+                                    deleting = target
+                                    val request = MediaStore.createDeleteRequest(contentResolver, listOf(target.uri))
+                                    deleter.launch(IntentSenderRequest.Builder(request.intentSender).build())
+                                }
+                            },
+                        )
+                    } else {
+                        WelcomeScreen {
+                            allowed = app.media.canReadAudio()
+                            app.media.refresh()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handle(intent)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (isFinishing) container.player.disconnect()
+    }
+
+    private fun handle(intent: Intent) {
+        when (intent.action) {
+            ACTION_OPEN_PLAYER -> openPlayer.trySend(Unit)
+            ACTION_SHUFFLE -> lifecycleScope.launch {
+                container.player.shuffle(container.media.awaitLibrary().songs)
+            }
+            Intent.ACTION_VIEW -> intent.data?.let { uri ->
+                lifecycleScope.launch {
+                    container.player.playUri(uri, displayName(uri))
+                    openPlayer.send(Unit)
+                }
+            }
+        }
+    }
+
+    private suspend fun displayName(uri: Uri): String = withContext(Dispatchers.IO) {
+        val name = try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        } catch (_: RuntimeException) {
+            null // Some providers do not answer queries; the path still has a readable name.
+        }
+        (name ?: uri.lastPathSegment.orEmpty()).substringAfterLast('/').substringBeforeLast('.')
+    }
+
+    companion object {
+        const val ACTION_OPEN_PLAYER = "com.ahmadksa.music.OPEN_PLAYER"
+        const val ACTION_SHUFFLE = "com.ahmadksa.music.SHUFFLE_ALL"
+    }
+}

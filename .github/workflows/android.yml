@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -46,3 +46,13 @@ jobs:
           name: build
           path: out
           retention-days: 14
+      - name: Publish outputs for review
+        if: always() && github.event_name == 'push'
+        run: |
+          cd out
+          git init -q -b ci-output
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "${{ github.sha }}" > commit.txt
+          git add -A && git commit -qm "CI output for ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-output
