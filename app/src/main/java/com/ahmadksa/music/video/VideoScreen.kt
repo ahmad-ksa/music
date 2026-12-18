@@ -115,6 +115,7 @@ import com.ahmadksa.music.R
 import com.ahmadksa.music.ui.components.BackButton
 import com.ahmadksa.music.ui.components.MorphShape
 import com.ahmadksa.music.ui.components.ValueSlider
+import com.ahmadksa.music.ui.components.fullSheetState
 import com.ahmadksa.music.ui.components.WavySeekBar
 import com.ahmadksa.music.ui.formatDuration
 import com.ahmadksa.music.ui.formatSpeed
@@ -591,7 +592,7 @@ private fun PanelSheet(panel: Panel, model: VideoViewModel, state: VideoUiState,
         }
         onClose()
     }
-    ModalBottomSheet(onDismissRequest = onClose, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = fullSheetState(), containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
             Text(
                 stringResource(

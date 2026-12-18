@@ -78,6 +78,7 @@ import com.ahmadksa.music.data.SongSort
 import com.ahmadksa.music.playback.SleepState
 import com.ahmadksa.music.ui.components.SongArtwork
 import com.ahmadksa.music.ui.components.ValueSlider
+import com.ahmadksa.music.ui.components.fullSheetState
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -135,7 +136,7 @@ fun OverlayHost() {
 /** @param scrolls for plain columns, which would be cut off in landscape; lists scroll by themselves. */
 @Composable
 private fun Sheet(onClose: () -> Unit, scrolls: Boolean = false, content: @Composable () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onClose, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = fullSheetState(), containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(
             Modifier
                 .then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)

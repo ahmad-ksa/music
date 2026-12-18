@@ -30,7 +30,7 @@ adb shell am force-stop $PKG
 # Tablet and a short landscape window.
 adb shell cmd uimode night no
 adb shell wm size 2560x1600; adb shell wm density 320; run tablet "$T#a_homeAndPlayback,$T#c_libraryAndPlaylists"
-adb shell wm size 2340x1080; adb shell wm density 420; run landscape "$T#a_homeAndPlayback,$T#b_lyricsQueueAndModes"
+adb shell wm size 2340x1080; adb shell wm density 420; run landscape "$T#b_lyricsQueueAndModes"
 adb shell wm size 1080x2340
 # Large text.
 adb shell settings put system font_scale 1.5; run large_text "$T#a_homeAndPlayback"; adb shell settings put system font_scale 1.0

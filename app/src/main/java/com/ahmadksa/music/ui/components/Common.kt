@@ -38,10 +38,13 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -283,6 +286,13 @@ fun BreathingShape(
         Icon(icon, null, Modifier.size(size * 0.38f), tint = tint)
     }
 }
+
+/** Opens at full height and closes with one back press, instead of stopping half way. */
+@Composable
+fun fullSheetState(): SheetState = rememberBottomSheetState(
+    initialValue = SheetValue.Hidden,
+    enabledValues = remember { setOf(SheetValue.Hidden, SheetValue.Expanded) },
+)
 
 /** Slider driven by a plain value. */
 @Composable

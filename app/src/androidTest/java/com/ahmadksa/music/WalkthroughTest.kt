@@ -12,7 +12,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Configurator
-import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
@@ -120,9 +119,6 @@ class WalkthroughTest {
         launch()
         assertEquals(14, songs().size)
         shot("01_home")
-        if (device.findObject(By.text(text(R.string.shuffle_all))) == null) {
-            device.swipe(device.displayWidth / 2, device.displayHeight / 2, device.displayWidth / 2, device.displayHeight / 10, 20)
-        }
         tap(R.string.shuffle_all)
         eventually("music plays") { player.isPlaying }
         val before = onMain { app.player.positionMs }
@@ -163,12 +159,6 @@ class WalkthroughTest {
         tapIcon(R.string.repeat_off)
         eventually("repeat all") { player.repeatMode == Player.REPEAT_MODE_ALL }
         tapIcon(R.string.playback_speed)
-        if (device.findObject(By.text("1.5×")) == null) {
-            // Short windows open the sheet half way.
-            device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 10, 20)
-            Thread.sleep(800)
-            device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 4, 20)
-        }
         find(By.text("1.5×")).click()
         eventually("speed") { player.speed == 1.5f }
         shot("07_speed")
@@ -183,7 +173,7 @@ class WalkthroughTest {
         onMain { app.player.seekTo(player.durationMs - 1500) }
         eventually("stops at the end of the song", 8000) { !player.isPlaying }
         assertEquals(SleepState.Off, app.sleepTimer.state.value)
-        onMain { app.player.cycleRepeat(); app.player.cycleRepeat() }
+        onMain { repeat(2) { app.player.cycleRepeat() } }
     }
 
     @Test
@@ -245,7 +235,8 @@ class WalkthroughTest {
         tapIcon(R.string.settings)
         find(By.text(text(R.string.theme)))
         shot("18_settings")
-        device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, 0.7f)
+        device.swipe(device.displayWidth / 2, device.displayHeight * 6 / 10, device.displayWidth / 2, device.displayHeight * 2 / 10, 30)
+        Thread.sleep(600)
         tap(R.string.equalizer)
         eventually("equalizer ready") { app.equalizer.info.value != null }
         tap(R.string.preset_bass)
@@ -272,6 +263,7 @@ class WalkthroughTest {
     @Test
     fun g_video() {
         launch()
+        runBlocking { app.media.awaitLibrary().videos.forEach { app.user.saveVideoPosition(it.id, 0, 1) } }
         tap(R.string.videos)
         shot("21_videos", 2500)
         val videos = runBlocking { app.media.awaitLibrary() }.videos
@@ -291,7 +283,7 @@ class WalkthroughTest {
         val y = device.displayHeight / 3
         device.executeShellCommand("input tap $x $y & input tap $x $y")
         tapVideo(R.string.rotate)
-        Thread.sleep(1500)
+        eventually("screen turns") { device.displayWidth > device.displayHeight }
         showVideoControls()
         shot("24_video_rotated", 900)
         Thread.sleep(3000)
