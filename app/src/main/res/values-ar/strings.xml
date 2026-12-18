@@ -204,6 +204,23 @@
     <string name="seek_bar">موضع الأغنية</string>
     <string name="artwork">غلاف الألبوم</string>
     <string name="shortcut_shuffle">تشغيل عشوائي للكل</string>
+    <string name="sort_size">الحجم</string>
+    <string name="scroll_to_top">العودة للأعلى</string>
+    <string name="press_back_to_exit">اضغط رجوع مرة أخرى للخروج</string>
+    <string name="close_player">إغلاق المشغل</string>
+    <string name="background_playback">عند الخروج من التطبيق</string>
+    <string name="background_always">يستمر</string>
+    <string name="background_until_closed">حتى أغلقه</string>
+    <string name="background_never">يتوقف</string>
+    <string name="background_always_body">يستمر الصوت حتى بعد إغلاق التطبيق</string>
+    <string name="background_until_closed_body">يعمل والشاشة مقفلة أو وأنت في تطبيق آخر. إغلاق نغم يوقفه تماماً.</string>
+    <string name="background_never_body">يتوقف فور خروجك. يستمر والشاشة مقفلة.</string>
+    <string name="deleted_forever">حُذف نهائياً وتوفرت مساحة %1$s</string>
+    <string name="delete_failed">لم يُحذف الملف</string>
+    <string name="resolution">الدقة</string>
+    <string name="video_options">خيارات الفيديو</string>
+    <string name="delete_question">حذف نهائي؟</string>
+    <string name="delete_body">سيُحذف «%1$s» (%2$s) من جوالك ولن يذهب إلى سلة المهملات. لا يمكن التراجع.</string>
     <plurals name="song_count">
         <item quantity="zero" tools:ignore="ImpliedQuantity">لا أغانٍ</item>
         <item quantity="one" tools:ignore="ImpliedQuantity">أغنية واحدة</item>

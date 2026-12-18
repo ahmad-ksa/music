@@ -1,19 +1,15 @@
 package com.ahmadksa.music
 
-import android.app.Activity
 import android.app.SearchManager
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.MediaStore
 import android.provider.OpenableColumns
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.IntentSenderRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.SystemBarStyle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,9 +23,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.ahmadksa.music.data.AppSettings
-import com.ahmadksa.music.data.Song
+import com.ahmadksa.music.data.BackgroundPlayback
 import com.ahmadksa.music.data.search
 import com.ahmadksa.music.ui.AppRoot
+import com.ahmadksa.music.ui.rememberDeleter
 import com.ahmadksa.music.ui.components.ArtworkColors
 import com.ahmadksa.music.ui.components.ProvideHaptics
 import com.ahmadksa.music.ui.screens.WelcomeScreen
@@ -78,12 +75,7 @@ class MainActivity : ComponentActivity() {
                 }
                 onPauseOrDispose { }
             }
-            var deleting by remember { mutableStateOf<Song?>(null) }
-            val deleter = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-                deleting?.let { if (result.resultCode == Activity.RESULT_OK) app.player.removeSong(it.id) }
-                deleting = null
-                app.media.refresh()
-            }
+            val deleter = rememberDeleter(app)
             NaghamTheme(current, seed) {
                 ProvideHaptics(current.haptics) {
                     if (allowed) {
@@ -91,12 +83,10 @@ class MainActivity : ComponentActivity() {
                         AppRoot(
                             app,
                             remember { openPlayer.receiveAsFlow() },
-                            requestDelete = { target ->
-                                if (Build.VERSION.SDK_INT >= 30) {
-                                    deleting = target
-                                    val request = MediaStore.createDeleteRequest(contentResolver, listOf(target.uri))
-                                    deleter.launch(IntentSenderRequest.Builder(request.intentSender).build())
-                                }
+                            requestDelete = deleter,
+                            exitApp = {
+                                if (current.background != BackgroundPlayback.ALWAYS) app.player.shutDown()
+                                finish()
                             },
                         )
                     } else {
@@ -114,6 +104,15 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handle(intent)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // The screen going dark also stops the activity, but that is not leaving the app.
+        val screenOn = getSystemService(PowerManager::class.java).isInteractive
+        if (settings?.background == BackgroundPlayback.NEVER && screenOn && !isChangingConfigurations) {
+            container.player.pause()
+        }
     }
 
     override fun onDestroy() {

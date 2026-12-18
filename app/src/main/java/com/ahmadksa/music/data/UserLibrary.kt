@@ -88,6 +88,9 @@ class UserLibrary(
         }
     }
 
+    suspend fun forgetSong(songId: Long) = dao.forgetSong(songId)
+    suspend fun forgetVideo(videoId: Long) = dao.clearVideoProgress(videoId)
+
     fun savedLyrics(songId: Long): Flow<String?> = dao.lyrics(songId).map { it?.text }
     suspend fun saveLyrics(songId: Long, text: String) = dao.saveLyrics(LyricsEntity(songId, text))
     suspend fun deleteLyrics(songId: Long) = dao.deleteLyrics(songId)

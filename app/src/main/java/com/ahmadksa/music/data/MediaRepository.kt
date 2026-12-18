@@ -150,6 +150,7 @@ class MediaRepository(
             MediaStore.Video.Media.SIZE,
             MediaStore.Video.Media.DATE_ADDED,
             MediaStore.Video.Media.RELATIVE_PATH,
+            MediaStore.Video.Media.MIME_TYPE,
         )
         return query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, projection, null) { c ->
             val id = c.getLong(0)
@@ -163,6 +164,8 @@ class MediaRepository(
                 sizeBytes = c.getLong(5),
                 dateAddedSec = c.getLong(6),
                 folder = c.text(7),
+                fileName = c.text(1),
+                mimeType = c.text(8),
             )
         }.sortedByDescending { it.dateAddedSec }
     }

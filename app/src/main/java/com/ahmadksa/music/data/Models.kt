@@ -58,6 +58,8 @@ data class Video(
     val sizeBytes: Long,
     val dateAddedSec: Long,
     val folder: String,
+    val fileName: String,
+    val mimeType: String,
 )
 
 @Immutable
@@ -104,7 +106,7 @@ data class Library(
     }
 }
 
-enum class SongSort { TITLE, ARTIST, ALBUM, DATE_ADDED, DURATION }
+enum class SongSort { TITLE, ARTIST, ALBUM, DATE_ADDED, DURATION, SIZE }
 
 fun List<Song>.sortedBy(sort: SongSort, descending: Boolean): List<Song> {
     val comparator: Comparator<Song> = when (sort) {
@@ -113,6 +115,19 @@ fun List<Song>.sortedBy(sort: SongSort, descending: Boolean): List<Song> {
         SongSort.ALBUM -> compareBy({ it.album.lowercase() }, { it.track })
         SongSort.DATE_ADDED -> compareBy { it.dateAddedSec }
         SongSort.DURATION -> compareBy { it.durationMs }
+        SongSort.SIZE -> compareBy { it.sizeBytes }
+    }
+    return sortedWith(if (descending) comparator.reversed() else comparator)
+}
+
+enum class VideoSort { DATE_ADDED, TITLE, DURATION, SIZE }
+
+fun List<Video>.sortedBy(sort: VideoSort, descending: Boolean): List<Video> {
+    val comparator: Comparator<Video> = when (sort) {
+        VideoSort.DATE_ADDED -> compareBy { it.dateAddedSec }
+        VideoSort.TITLE -> compareBy { it.title.lowercase() }
+        VideoSort.DURATION -> compareBy { it.durationMs }
+        VideoSort.SIZE -> compareBy { it.sizeBytes }
     }
     return sortedWith(if (descending) comparator.reversed() else comparator)
 }

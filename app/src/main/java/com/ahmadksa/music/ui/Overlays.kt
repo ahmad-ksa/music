@@ -1,10 +1,16 @@
 package com.ahmadksa.music.ui
 
+import com.ahmadksa.music.video.VideoPlayerActivity
+import com.ahmadksa.music.ui.components.VideoThumbnail
+import com.ahmadksa.music.data.VideoSort
+import com.ahmadksa.music.data.Video
+import androidx.compose.material.icons.rounded.PlayArrow
+import android.net.Uri
+import android.content.Context
 import com.ahmadksa.music.ui.isolated
 import com.ahmadksa.music.ui.formatMultiplier
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -115,6 +121,15 @@ fun OverlayHost() {
             if (state.navigator.current.lastOrNull() == PlaylistKey(overlay.id)) state.navigator.back()
             state.app.scope.launch { state.app.user.deletePlaylist(overlay.id) }
         }
+        Overlay.SortVideos -> Sheet(close, scrolls = true) { SortVideosSheet() }
+        is Overlay.VideoMenu -> Sheet(close) { VideoMenu(overlay.video) }
+        is Overlay.VideoDetails -> VideoDetailsDialog(overlay.video, close)
+        is Overlay.ConfirmDelete -> ConfirmDialog(
+            stringResource(R.string.delete_question),
+            stringResource(R.string.delete_body, overlay.target.name.isolated(), formatSize(overlay.target.sizeBytes)),
+            stringResource(R.string.delete),
+            close,
+        ) { state.requestDelete(overlay.target) }
         Overlay.ClearHistory -> {
             val done = stringResource(R.string.history_cleared)
             ConfirmDialog(
@@ -178,21 +193,10 @@ private fun SongMenu(song: Song, playlistId: Long?) {
         add(MenuAction(Icons.Rounded.Album, R.string.go_to_album) { state.open(AlbumKey(song.albumId)) })
         add(MenuAction(Icons.Rounded.Person, R.string.go_to_artist) { state.open(ArtistKey(song.artistId)) })
         add(MenuAction(Icons.Rounded.Share, R.string.share, closing {
-            val send = Intent(Intent.ACTION_SEND)
-                .setType(song.mimeType.ifBlank { "audio/*" })
-                .putExtra(Intent.EXTRA_STREAM, song.uri)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            try {
-                context.startActivity(Intent.createChooser(send, null))
-            } catch (_: ActivityNotFoundException) {
-                state.message(noApp)
-            }
+            if (!context.shareFile(song.uri, song.mimeType.ifBlank { "audio/*" })) state.message(noApp)
         }))
         add(MenuAction(Icons.Rounded.Info, R.string.details) { state.overlay = Overlay.SongDetails(song) })
-        // Android 10 has no system dialog that lets an app delete files it did not create.
-        if (Build.VERSION.SDK_INT >= 30) {
-            add(MenuAction(Icons.Rounded.DeleteOutline, R.string.delete_from_device, closing { state.requestDelete(song) }))
-        }
+        add(MenuAction(Icons.Rounded.DeleteOutline, R.string.delete_from_device, closing { state.askToDelete(song.deletion()) }))
     }
     Row(Modifier.padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         SongArtwork(song, Modifier.size(64.dp), MaterialTheme.shapes.large)
@@ -202,6 +206,11 @@ private fun SongMenu(song: Song, playlistId: Long?) {
             Text(song.artist.isolated(), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
+    ActionList(actions)
+}
+
+@Composable
+private fun ActionList(actions: List<MenuAction>) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         itemsIndexed(actions) { i, action ->
             SegmentedListItem(
@@ -211,6 +220,51 @@ private fun SongMenu(song: Song, playlistId: Long?) {
             ) { Text(stringResource(action.label)) }
         }
     }
+}
+
+private fun Context.shareFile(uri: Uri, mimeType: String): Boolean {
+    val send = Intent(Intent.ACTION_SEND)
+        .setType(mimeType)
+        .putExtra(Intent.EXTRA_STREAM, uri)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    return try {
+        startActivity(Intent.createChooser(send, null))
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    }
+}
+
+@Composable
+private fun VideoMenu(video: Video) {
+    val state = LocalAppState.current
+    val context = LocalContext.current
+    val noApp = stringResource(R.string.no_sharing_app)
+    fun closing(block: () -> Unit): () -> Unit = {
+        state.overlay = null
+        block()
+    }
+    Row(Modifier.padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        VideoThumbnail(video, Modifier.width(112.dp).height(64.dp), MaterialTheme.shapes.large)
+        Spacer(Modifier.width(16.dp))
+        Column {
+            Text(video.title.isolated(), style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                joinDetails(listOf(formatDuration(video.durationMs), formatSize(video.sizeBytes))),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    ActionList(
+        listOf(
+            MenuAction(Icons.Rounded.PlayArrow, R.string.play, closing { VideoPlayerActivity.start(context, video) }),
+            MenuAction(Icons.Rounded.Share, R.string.share, closing {
+                if (!context.shareFile(video.uri, video.mimeType.ifBlank { "video/*" })) state.message(noApp)
+            }),
+            MenuAction(Icons.Rounded.Info, R.string.details) { state.overlay = Overlay.VideoDetails(video) },
+            MenuAction(Icons.Rounded.DeleteOutline, R.string.delete_from_device, closing { state.askToDelete(video.deletion()) }),
+        ),
+    )
 }
 
 @Composable
@@ -348,6 +402,15 @@ val SongSort.label: Int
         SongSort.ALBUM -> R.string.sort_album
         SongSort.DATE_ADDED -> R.string.sort_date
         SongSort.DURATION -> R.string.sort_duration
+        SongSort.SIZE -> R.string.sort_size
+    }
+
+val VideoSort.label: Int
+    get() = when (this) {
+        VideoSort.DATE_ADDED -> R.string.sort_date
+        VideoSort.TITLE -> R.string.sort_title
+        VideoSort.DURATION -> R.string.sort_duration
+        VideoSort.SIZE -> R.string.sort_size
     }
 
 @Composable
@@ -357,21 +420,50 @@ private fun SortSheet() {
     fun update(transform: (AppSettings) -> AppSettings) {
         state.app.scope.launch { state.app.settings.updateSettings(transform) }
     }
+    SortOptions(
+        SongSort.entries.map { it to it.label }, settings.songSort, settings.songSortDescending,
+        onSort = { sort -> update { it.copy(songSort = sort) } },
+        onReverse = { value -> update { it.copy(songSortDescending = value) } },
+    )
+}
+
+@Composable
+private fun SortVideosSheet() {
+    val state = LocalAppState.current
+    val settings by state.app.settings.settings.collectAsStateWithLifecycle(AppSettings())
+    fun update(transform: (AppSettings) -> AppSettings) {
+        state.app.scope.launch { state.app.settings.updateSettings(transform) }
+    }
+    SortOptions(
+        VideoSort.entries.map { it to it.label }, settings.videoSort, settings.videoSortDescending,
+        onSort = { sort -> update { it.copy(videoSort = sort) } },
+        onReverse = { value -> update { it.copy(videoSortDescending = value) } },
+    )
+}
+
+@Composable
+private fun <T> SortOptions(
+    options: List<Pair<T, Int>>,
+    selected: T,
+    descending: Boolean,
+    onSort: (T) -> Unit,
+    onReverse: (Boolean) -> Unit,
+) {
     SheetTitle(stringResource(R.string.sort_by))
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        SongSort.entries.forEachIndexed { i, sort ->
+        options.forEachIndexed { i, (option, label) ->
             SegmentedListItem(
-                selected = settings.songSort == sort,
-                onClick = { update { it.copy(songSort = sort) } },
-                shapes = ListItemDefaults.segmentedShapes(i, SongSort.entries.size),
-            ) { Text(stringResource(sort.label)) }
+                selected = option == selected,
+                onClick = { onSort(option) },
+                shapes = ListItemDefaults.segmentedShapes(i, options.size),
+            ) { Text(stringResource(label)) }
         }
         Spacer(Modifier.height(8.dp))
         SegmentedListItem(
-            checked = settings.songSortDescending,
-            onCheckedChange = { value -> update { it.copy(songSortDescending = value) } },
+            checked = descending,
+            onCheckedChange = onReverse,
             shapes = ListItemDefaults.segmentedShapes(0, 1),
-            trailingContent = { Switch(settings.songSortDescending, null) },
+            trailingContent = { Switch(descending, null) },
         ) { Text(stringResource(R.string.sort_descending)) }
     }
 }
@@ -445,9 +537,27 @@ private fun DetailsDialog(song: Song, onClose: () -> Unit) {
         R.string.file_name to song.fileName.leftToRight(),
         R.string.folder to song.folder.leftToRight(),
     )
+    FactsDialog(song.title, rows, onClose)
+}
+
+@Composable
+private fun VideoDetailsDialog(video: Video, onClose: () -> Unit) {
+    val rows = listOfNotNull(
+        R.string.duration to formatDuration(video.durationMs),
+        R.string.size to formatSize(video.sizeBytes),
+        (R.string.resolution to "${video.width} × ${video.height}".leftToRight()).takeIf { video.width > 0 },
+        R.string.format to video.mimeType.leftToRight(),
+        R.string.file_name to video.fileName.leftToRight(),
+        R.string.folder to video.folder.leftToRight(),
+    )
+    FactsDialog(video.title, rows, onClose)
+}
+
+@Composable
+private fun FactsDialog(title: String, rows: List<Pair<Int, String>>, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(song.title.isolated()) },
+        title = { Text(title.isolated()) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 rows.forEach { (label, value) ->

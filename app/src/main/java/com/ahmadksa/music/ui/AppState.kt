@@ -14,6 +14,9 @@ import androidx.navigation3.runtime.NavKey
 import com.ahmadksa.music.AppContainer
 import com.ahmadksa.music.R
 import com.ahmadksa.music.data.Song
+import com.ahmadksa.music.data.Video
+import android.net.Uri
+import android.os.Build
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -79,6 +82,12 @@ class PlayerSheetState(private val scope: CoroutineScope, private val spec: Anim
     }
 }
 
+/** A file the user wants gone, with what is needed to ask, delete and clean up. */
+data class Deletion(val uri: Uri, val name: String, val sizeBytes: Long, val songId: Long? = null, val videoId: Long? = null)
+
+fun Song.deletion() = Deletion(uri, title, sizeBytes, songId = id)
+fun Video.deletion() = Deletion(uri, title, sizeBytes, videoId = id)
+
 sealed interface Overlay {
     data class SongMenu(val song: Song, val playlistId: Long? = null) : Overlay
     data class PickPlaylist(val songs: List<Song>) : Overlay
@@ -90,6 +99,10 @@ sealed interface Overlay {
     data object SleepTimer : Overlay
     data object Speed : Overlay
     data object SortSongs : Overlay
+    data object SortVideos : Overlay
+    data class VideoMenu(val video: Video) : Overlay
+    data class VideoDetails(val video: Video) : Overlay
+    data class ConfirmDelete(val target: Deletion) : Overlay
     data object ClearHistory : Overlay
 }
 
@@ -102,7 +115,8 @@ class AppState(
     val sheet: PlayerSheetState,
     val snackbar: SnackbarHostState,
     val scope: CoroutineScope,
-    val requestDelete: (Song) -> Unit,
+    val requestDelete: (Deletion) -> Unit,
+    val exitApp: () -> Unit,
 ) {
     var overlay by mutableStateOf<Overlay?>(null)
 
@@ -119,6 +133,11 @@ class AppState(
             snackbar.currentSnackbarData?.dismiss()
             snackbar.showSnackbar(text)
         }
+    }
+
+    /** Android 11 and later ask with their own dialog. Older versions may not, so the app asks first. */
+    fun askToDelete(target: Deletion) {
+        if (Build.VERSION.SDK_INT >= 30) requestDelete(target) else overlay = Overlay.ConfirmDelete(target)
     }
 
     fun toggleFavorite(songId: Long) {

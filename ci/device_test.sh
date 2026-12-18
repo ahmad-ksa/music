@@ -18,7 +18,8 @@ adb shell cmd locale set-app-locales $PKG --locales ar
 adb shell am start -W -n $PKG/com.ahmadksa.music.MainActivity; sleep 4; adb exec-out screencap -p > $OUT/00_welcome_ar.png
 adb shell am force-stop $PKG
 for p in READ_MEDIA_AUDIO READ_MEDIA_VIDEO POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p; done
-run() { adb shell am instrument -w -e run $1 ${2:+-e class $2} $PKG.test/androidx.test.runner.AndroidJUnitRunner | tee $OUT/result_$1.txt; }
+# Each run deletes one copy, so put one back first.
+run() { adb push "media/Movies/Clips/Fractal.mp4" "/sdcard/Movies/Clips/A copy.mp4" >/dev/null; adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null; adb shell am instrument -w -e run $1 ${2:+-e class $2} $PKG.test/androidx.test.runner.AndroidJUnitRunner | tee $OUT/result_$1.txt; }
 T=com.ahmadksa.music.WalkthroughTest
 adb shell cmd uimode night no
 adb shell cmd locale set-app-locales $PKG --locales en; run en_light

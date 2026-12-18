@@ -1,5 +1,6 @@
 package com.ahmadksa.music.ui.screens
 
+import com.ahmadksa.music.data.BackgroundPlayback
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -109,26 +110,29 @@ private fun LinkRow(i: Int, n: Int, title: String, body: String?, onClick: () ->
 }
 
 @Composable
-private fun <T> ChoiceRow(i: Int, n: Int, title: Int, options: List<Pair<T, Int>>, selected: T, onSelect: (T) -> Unit) {
+private fun <T> ChoiceRow(i: Int, n: Int, title: Int, options: List<Pair<T, Int>>, selected: T, note: Int? = null, onSelect: (T) -> Unit) {
     SegmentedListItem(
         shapes = ListItemDefaults.segmentedShapes(i, n),
         supportingContent = {
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-            ) {
-                options.forEachIndexed { index, (value, label) ->
-                    ToggleButton(
-                        checked = value == selected,
-                        onCheckedChange = { onSelect(value) },
-                        shapes = when (index) {
-                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        },
-                        modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
-                    ) { Text(stringResource(label), maxLines = 1) }
+            Column {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                ) {
+                    options.forEachIndexed { index, (value, label) ->
+                        ToggleButton(
+                            checked = value == selected,
+                            onCheckedChange = { onSelect(value) },
+                            shapes = when (index) {
+                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                            },
+                            modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                        ) { Text(stringResource(label), maxLines = 1) }
+                    }
                 }
+                if (note != null) Text(stringResource(note), Modifier.padding(top = 8.dp))
             }
         },
     ) { Text(stringResource(title)) }
@@ -193,6 +197,22 @@ fun SettingsScreen() {
                     }
                 }
                 Group(stringResource(R.string.section_sound)) {
+                    row { i, n ->
+                        ChoiceRow(
+                            i, n, R.string.background_playback,
+                            listOf(
+                                BackgroundPlayback.ALWAYS to R.string.background_always,
+                                BackgroundPlayback.UNTIL_CLOSED to R.string.background_until_closed,
+                                BackgroundPlayback.NEVER to R.string.background_never,
+                            ),
+                            settings.background,
+                            note = when (settings.background) {
+                                BackgroundPlayback.ALWAYS -> R.string.background_always_body
+                                BackgroundPlayback.UNTIL_CLOSED -> R.string.background_until_closed_body
+                                BackgroundPlayback.NEVER -> R.string.background_never_body
+                            },
+                        ) { value -> update { it.copy(background = value) } }
+                    }
                     row { i, n ->
                         LinkRow(i, n, stringResource(R.string.equalizer), stringResource(R.string.equalizer_body)) {
                             state.open(EqualizerKey)

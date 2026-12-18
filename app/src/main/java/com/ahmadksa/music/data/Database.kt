@@ -164,6 +164,21 @@ abstract class MusicDao {
     @Query("DELETE FROM lyrics WHERE songId = :songId")
     abstract suspend fun deleteLyrics(songId: Long)
 
+    @Query("DELETE FROM playlist_songs WHERE songId = :songId")
+    abstract suspend fun removeFromAllPlaylists(songId: Long)
+
+    @Query("DELETE FROM play_stats WHERE songId = :songId")
+    abstract suspend fun removePlayStat(songId: Long)
+
+    /** Clears every trace of a song whose file was deleted. */
+    @Transaction
+    open suspend fun forgetSong(songId: Long) {
+        removeFavorite(songId)
+        removeFromAllPlaylists(songId)
+        removePlayStat(songId)
+        deleteLyrics(songId)
+    }
+
     @Query("SELECT songId FROM queue ORDER BY position")
     abstract suspend fun queue(): List<Long>
 

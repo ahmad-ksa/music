@@ -1,5 +1,10 @@
 package com.ahmadksa.music.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.activity.compose.BackHandler
+import android.os.SystemClock
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
@@ -68,7 +73,6 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.ahmadksa.music.AppContainer
 import com.ahmadksa.music.R
-import com.ahmadksa.music.data.Song
 import com.ahmadksa.music.ui.player.MiniPlayerHeight
 import com.ahmadksa.music.ui.player.PlayerSheet
 import com.ahmadksa.music.ui.screens.AlbumScreen
@@ -98,7 +102,7 @@ private val tabs = listOf(
 private val NavBarHeight = 64.dp
 
 @Composable
-fun AppRoot(app: AppContainer, openPlayer: Flow<Unit>, requestDelete: (Song) -> Unit) {
+fun AppRoot(app: AppContainer, openPlayer: Flow<Unit>, requestDelete: (Deletion) -> Unit, exitApp: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
@@ -112,8 +116,10 @@ fun AppRoot(app: AppContainer, openPlayer: Flow<Unit>, requestDelete: (Song) -> 
     val navigator = remember { Navigator(stacks, currentTab) }
     val sheet = remember { PlayerSheetState(scope, spec) }
     val snackbar = remember { SnackbarHostState() }
+    val delete by rememberUpdatedState(requestDelete)
+    val exit by rememberUpdatedState(exitApp)
     val state = remember(context) {
-        AppState(context, app, navigator, sheet, snackbar, scope, requestDelete)
+        AppState(context, app, navigator, sheet, snackbar, scope, { delete(it) }, { exit() })
     }
     LaunchedEffect(Unit) { openPlayer.collect { sheet.expand() } }
 
@@ -122,9 +128,26 @@ fun AppRoot(app: AppContainer, openPlayer: Flow<Unit>, requestDelete: (Song) -> 
             color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier.fillMaxSize().semantics { testTagsAsResourceId = true },
         ) {
+            ExitHandler(state)
             Shell(state)
         }
         OverlayHost()
+    }
+}
+
+/** On the first page, one back press warns and a second one closes the app. */
+@Composable
+private fun ExitHandler(state: AppState) {
+    val text = stringResource(R.string.press_back_to_exit)
+    var lastPress by remember { mutableLongStateOf(0L) }
+    BackHandler {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastPress < 2500) {
+            state.exitApp()
+        } else {
+            lastPress = now
+            state.message(text)
+        }
     }
 }
 

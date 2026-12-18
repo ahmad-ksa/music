@@ -1,5 +1,6 @@
 package com.ahmadksa.music.playback
 
+import com.ahmadksa.music.data.BackgroundPlayback
 import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.Bitmap
@@ -64,6 +65,7 @@ class PlaybackService : MediaLibraryService() {
     private var saveQueueJob: Job? = null
     private var countPlayJob: Job? = null
     private var shuffleWhenLoaded = false
+    private var background = BackgroundPlayback.UNTIL_CLOSED
 
     override fun onCreate() {
         super.onCreate()
@@ -116,6 +118,7 @@ class PlaybackService : MediaLibraryService() {
             app.settings.settings.map { it.skipSilence }.distinctUntilChanged()
                 .collect { player.skipSilenceEnabled = it }
         }
+        scope.launch { app.settings.settings.collect { background = it.background } }
         scope.launch { app.user.favoriteIds.collect { refreshButtons() } }
         scope.launch {
             app.sleepTimer.state.collect { player.pauseAtEndOfMediaItems = it == SleepState.EndOfTrack }
@@ -126,7 +129,9 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         saveState()
-        if (!player.playWhenReady || player.mediaItemCount == 0) stopSelf()
+        if (background != BackgroundPlayback.ALWAYS || !player.playWhenReady || player.mediaItemCount == 0) {
+            pauseAllPlayersAndStopSelf()
+        }
     }
 
     override fun onDestroy() {

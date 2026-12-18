@@ -1,12 +1,25 @@
 package com.ahmadksa.music.ui.screens
 
+import androidx.compose.foundation.combinedClickable
+import com.ahmadksa.music.ui.formatSize
+import androidx.compose.foundation.layout.Row
+import com.ahmadksa.music.data.AppSettings
+import com.ahmadksa.music.data.sortedBy
+import com.ahmadksa.music.ui.Overlay
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import com.ahmadksa.music.ui.components.WithScrollToTop
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import com.ahmadksa.music.ui.components.WatchedBar
 import com.ahmadksa.music.ui.joinDetails
 import com.ahmadksa.music.ui.isolated
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,7 +79,11 @@ fun VideosScreen() {
     val folders = remember(library.videos) { library.videos.map { it.folder }.distinct().sorted() }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     val folder = selected?.takeIf { it in folders }
-    val videos = if (folder == null) library.videos else library.videos.filter { it.folder == folder }
+    val settings by state.app.settings.settings.collectAsStateWithLifecycle(AppSettings())
+    val videos = remember(library.videos, folder, settings.videoSort, settings.videoSortDescending) {
+        library.videos.filter { folder == null || it.folder == folder }
+            .sortedBy(settings.videoSort, settings.videoSortDescending)
+    }
     var asked by rememberSaveable { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         state.app.media.refresh()
@@ -77,6 +94,13 @@ fun VideosScreen() {
         title = stringResource(R.string.videos),
         subtitle = if (videos.isEmpty()) null else pluralStringResource(R.plurals.video_count, videos.size, videos.size.toString()),
         showBack = false,
+        actions = {
+            if (videos.size > 1) {
+                FilledTonalIconButton(onClick = { state.overlay = Overlay.SortVideos }, shapes = IconButtonDefaults.shapes()) {
+                    Icon(Icons.AutoMirrored.Rounded.Sort, stringResource(R.string.sort_by))
+                }
+            }
+        },
     ) { padding ->
         if (library.loaded && library.videos.isEmpty()) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
@@ -107,37 +131,41 @@ fun VideosScreen() {
             }
             return@Page
         }
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(280.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = padding.calculateBottomPadding()),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            if (folders.size > 1) {
-                item(key = "folders", span = { GridItemSpan(maxLineSpan) }) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        item {
-                            FilterChip(
-                                selected = folder == null,
-                                onClick = { selected = null },
-                                label = { Text(stringResource(R.string.all_folders)) },
-                                shapes = FilterChipDefaults.shapes(),
-                            )
-                        }
-                        items(folders) { path ->
-                            FilterChip(
-                                selected = folder == path,
-                                onClick = { selected = path },
-                                label = { Text(path.trimEnd('/').substringAfterLast('/').ifEmpty { "/" }.isolated()) },
-                                shapes = FilterChipDefaults.shapes(),
-                            )
+        val scroll = rememberLazyGridState()
+        WithScrollToTop(scroll) {
+            LazyVerticalGrid(
+                state = scroll,
+                columns = GridCells.Adaptive(280.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = padding.calculateBottomPadding()),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                if (folders.size > 1) {
+                    item(key = "folders", span = { GridItemSpan(maxLineSpan) }) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            item {
+                                FilterChip(
+                                    selected = folder == null,
+                                    onClick = { selected = null },
+                                    label = { Text(stringResource(R.string.all_folders)) },
+                                    shapes = FilterChipDefaults.shapes(),
+                                )
+                            }
+                            items(folders) { path ->
+                                FilterChip(
+                                    selected = folder == path,
+                                    onClick = { selected = path },
+                                    label = { Text(path.trimEnd('/').substringAfterLast('/').ifEmpty { "/" }.isolated()) },
+                                    shapes = FilterChipDefaults.shapes(),
+                                )
+                            }
                         }
                     }
                 }
-            }
-            items(videos, key = { it.id }) { video ->
-                VideoCard(video, progress[video.id], Modifier.animateItem()) { VideoPlayerActivity.start(context, video) }
+                items(videos, key = { it.id }) { video ->
+                    VideoCard(video, progress[video.id], Modifier.animateItem()) { VideoPlayerActivity.start(context, video) }
+                }
             }
         }
     }
@@ -145,7 +173,15 @@ fun VideosScreen() {
 
 @Composable
 fun VideoCard(video: Video, progress: Float?, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier.clip(MaterialTheme.shapes.extraLarge).clickable(onClick = onClick)) {
+    val state = LocalAppState.current
+    val openMenu = { state.overlay = Overlay.VideoMenu(video) }
+    Column(
+        modifier.clip(MaterialTheme.shapes.extraLarge).combinedClickable(
+            onLongClick = openMenu,
+            onLongClickLabel = stringResource(R.string.video_options),
+            onClick = onClick,
+        ),
+    ) {
         Box {
             VideoThumbnail(video, Modifier.fillMaxWidth().aspectRatio(16 / 9f), MaterialTheme.shapes.extraLarge)
             Text(
@@ -162,25 +198,33 @@ fun VideoCard(video: Video, progress: Float?, modifier: Modifier = Modifier, onC
                 WatchedBar(progress, Modifier.align(Alignment.BottomCenter).padding(16.dp))
             }
         }
-        Text(
-            video.title.isolated(),
-            style = MaterialTheme.typography.titleMediumEmphasized,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp),
-        )
-        Text(
-            joinDetails(
-                listOfNotNull(
-                    video.folder.trimEnd('/').substringAfterLast('/').ifEmpty { null },
-                    // Quality is named by the short side, so portrait clips read the same way.
-                    minOf(video.width, video.height).takeIf { it > 0 }?.let { "${it}p" },
-                ),
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    video.title.isolated(),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp),
+                )
+                Text(
+                    joinDetails(
+                        listOfNotNull(
+                            video.folder.trimEnd('/').substringAfterLast('/').ifEmpty { null },
+                            // Quality is named by the short side, so portrait clips read the same way.
+                            minOf(video.width, video.height).takeIf { it > 0 }?.let { "${it}p" },
+                            formatSize(video.sizeBytes),
+                        ),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                )
+            }
+            IconButton(onClick = openMenu, shapes = IconButtonDefaults.shapes()) {
+                Icon(Icons.Rounded.MoreVert, stringResource(R.string.video_options))
+            }
+        }
     }
 }

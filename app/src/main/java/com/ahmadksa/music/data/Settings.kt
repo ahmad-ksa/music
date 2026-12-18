@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.map
 import java.io.IOException
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
+/** What happens to the music when the user leaves the app. */
+enum class BackgroundPlayback { ALWAYS, UNTIL_CLOSED, NEVER }
 enum class ColorSource { ARTWORK, WALLPAPER, BRAND }
 
 @Immutable
@@ -32,6 +34,9 @@ data class AppSettings(
     val minDurationSec: Int = 15,
     val songSort: SongSort = SongSort.TITLE,
     val songSortDescending: Boolean = false,
+    val videoSort: VideoSort = VideoSort.DATE_ADDED,
+    val videoSortDescending: Boolean = true,
+    val background: BackgroundPlayback = BackgroundPlayback.UNTIL_CLOSED,
     val resumeVideos: Boolean = true,
     val videoPip: Boolean = true,
     val seekStepSec: Int = 10,
@@ -77,6 +82,9 @@ class SettingsStore(context: Context) {
             minDurationSec = p[Keys.minDuration] ?: defaults.minDurationSec,
             songSort = p[Keys.sort].toEnum(defaults.songSort),
             songSortDescending = p[Keys.sortDescending] ?: defaults.songSortDescending,
+            videoSort = p[Keys.videoSort].toEnum(defaults.videoSort),
+            videoSortDescending = p[Keys.videoSortDescending] ?: defaults.videoSortDescending,
+            background = p[Keys.background].toEnum(defaults.background),
             resumeVideos = p[Keys.resumeVideos] ?: defaults.resumeVideos,
             videoPip = p[Keys.videoPip] ?: defaults.videoPip,
             seekStepSec = p[Keys.seekStep] ?: defaults.seekStepSec,
@@ -104,6 +112,9 @@ class SettingsStore(context: Context) {
             it[Keys.minDuration] = next.minDurationSec
             it[Keys.sort] = next.songSort.name
             it[Keys.sortDescending] = next.songSortDescending
+            it[Keys.videoSort] = next.videoSort.name
+            it[Keys.videoSortDescending] = next.videoSortDescending
+            it[Keys.background] = next.background.name
             it[Keys.resumeVideos] = next.resumeVideos
             it[Keys.videoPip] = next.videoPip
             it[Keys.seekStep] = next.seekStepSec
@@ -154,6 +165,9 @@ class SettingsStore(context: Context) {
         val minDuration = intPreferencesKey("min_duration")
         val sort = stringPreferencesKey("sort")
         val sortDescending = booleanPreferencesKey("sort_descending")
+        val videoSort = stringPreferencesKey("video_sort")
+        val videoSortDescending = booleanPreferencesKey("video_sort_descending")
+        val background = stringPreferencesKey("background")
         val resumeVideos = booleanPreferencesKey("resume_videos")
         val videoPip = booleanPreferencesKey("video_pip")
         val seekStep = intPreferencesKey("seek_step")

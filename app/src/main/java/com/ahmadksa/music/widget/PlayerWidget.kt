@@ -1,5 +1,8 @@
 package com.ahmadksa.music.widget
 
+import android.text.TextUtils
+import android.os.Build
+import android.app.LocaleManager
 import android.view.View
 import android.content.res.Resources
 import android.content.Context
@@ -57,6 +60,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
+
+private fun launcherIsRightToLeft(context: Context): Boolean {
+    val locale = if (Build.VERSION.SDK_INT >= 33) context.getSystemService(LocaleManager::class.java).systemLocales[0]
+    else Resources.getSystem().configuration.locales[0]
+    return TextUtils.getLayoutDirectionFromLocale(locale) == View.LAYOUT_DIRECTION_RTL
+}
 
 class PlayerWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = PlayerWidget()
@@ -161,7 +170,7 @@ class PlayerWidget : GlanceAppWidget() {
     private fun Buttons(state: WidgetState, all: Boolean) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // The launcher mirrors rows in Arabic. Swapping the ends keeps "next" on the right, where it points.
-            val mirrored = Resources.getSystem().configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            val mirrored = launcherIsRightToLeft(LocalContext.current)
             if (all) {
                 if (mirrored) Next() else Previous()
                 Spacer(GlanceModifier.width(6.dp))

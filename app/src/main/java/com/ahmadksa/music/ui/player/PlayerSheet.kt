@@ -1,5 +1,8 @@
 package com.ahmadksa.music.ui.player
 
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.material.icons.rounded.Close
 import com.ahmadksa.music.ui.isolated
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -180,6 +183,37 @@ fun PlayerSheet(
                 onDragStopped = { velocity -> sheet.settle(-velocity / travel) },
             )
         }
+        // Pushing the closed bar sideways throws it away and ends playback.
+        val dismiss = remember { Animatable(0f) }
+        val dismissScope = rememberCoroutineScope()
+        val haptics = LocalHapticFeedback.current
+        val barSpring = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+        val barWidth = with(density) { screen.width.toPx() }
+        val closeLabel = stringResource(R.string.close_player)
+        val closed = !docked && t < 0.02f
+        val throwAway = if (!closed) {
+            Modifier
+        } else {
+            Modifier
+                .draggable(
+                    rememberDraggableState { delta -> dismissScope.launch { dismiss.snapTo(dismiss.value + delta) } },
+                    Orientation.Horizontal,
+                    onDragStopped = { velocity ->
+                        val far = abs(dismiss.value) > barWidth * 0.3f
+                        val flung = abs(velocity) > barWidth * 1.5f && velocity * dismiss.value > 0
+                        if (far || flung) {
+                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                            dismiss.animateTo(if (dismiss.value > 0) barWidth else -barWidth, tween(180))
+                            appState.player.dismiss()
+                        } else {
+                            dismiss.animateTo(0f, barSpring, velocity)
+                        }
+                    },
+                )
+                .semantics {
+                    customActions = listOf(CustomAccessibilityAction(closeLabel) { appState.player.dismiss(); true })
+                }
+        }
         Surface(
             color = container,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -187,8 +221,13 @@ fun PlayerSheet(
             shadowElevation = if (docked || t > 0.98f) 0.dp else 6.dp,
             modifier = Modifier
                 .offset { IntOffset(start.roundToPx(), top.roundToPx()) }
+                .graphicsLayer {
+                    translationX = dismiss.value
+                    alpha = 1f - (abs(dismiss.value) / barWidth).coerceIn(0f, 1f) * 0.8f
+                }
                 .size(width, height)
                 .then(drag)
+                .then(throwAway)
                 .testTag("player"),
         ) {
             Box {
@@ -505,7 +544,9 @@ private fun FullPlayer(state: PlayerState, song: Song?, geometry: Geometry, dock
                     Icon(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.collapse_player))
                 }
             } else {
-                Spacer(Modifier.width(48.dp))
+                FilledTonalIconButton(onClick = appState.player::dismiss, shapes = IconButtonDefaults.shapes()) {
+                    Icon(Icons.Rounded.Close, stringResource(R.string.close_player))
+                }
             }
             Text(
                 state.nowPlaying?.album.orEmpty().isolated(),

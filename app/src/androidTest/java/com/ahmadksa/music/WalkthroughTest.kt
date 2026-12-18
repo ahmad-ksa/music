@@ -16,6 +16,7 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import com.ahmadksa.music.data.BackgroundPlayback
 import com.ahmadksa.music.data.Song
 import com.ahmadksa.music.playback.SleepState
 import com.ahmadksa.music.widget.PlayerWidgetReceiver
@@ -267,7 +268,7 @@ class WalkthroughTest {
         tap(R.string.videos)
         shot("21_videos", 2500)
         val videos = runBlocking { app.media.awaitLibrary() }.videos
-        assertEquals(3, videos.size)
+        assertTrue(videos.size >= 3)
         find(By.textContains("Aurora")).click()
         // Music hands over to the video.
         eventually("music paused") { !player.isPlaying }
@@ -282,10 +283,13 @@ class WalkthroughTest {
         val x = device.displayWidth * 9 / 10
         val y = device.displayHeight / 3
         device.executeShellCommand("input tap $x $y & input tap $x $y")
+        // Paused controls stay on screen, which keeps this step independent of timing.
+        device.executeShellCommand("input keyevent KEYCODE_MEDIA_PAUSE")
         tapVideo(R.string.rotate)
         eventually("screen turns") { device.displayWidth > device.displayHeight }
         showVideoControls()
         shot("24_video_rotated", 900)
+        device.executeShellCommand("input keyevent KEYCODE_MEDIA_PLAY")
         Thread.sleep(3000)
         device.pressHome()
         shot("25_pip", 2000)
@@ -293,6 +297,91 @@ class WalkthroughTest {
         launch()
         eventually("progress saved", 5000) { app.user.videosInProgress.value.isNotEmpty() }
         shot("26_home_continue", 1500)
+    }
+
+    private fun swipeUp(times: Int) = repeat(times) {
+        device.swipe(device.displayWidth / 2, device.displayHeight * 6 / 10, device.displayWidth / 2, device.displayHeight * 2 / 10, 12)
+        Thread.sleep(500)
+    }
+
+    @Test
+    fun i_scrollToTopAndSwipeAway() {
+        launch()
+        tap(R.string.library)
+        find(By.text(text(R.string.songs)))
+        swipeUp(3)
+        find(By.desc(text(R.string.scroll_to_top)))
+        shot("28_scrolled")
+        tapIcon(R.string.scroll_to_top)
+        assertTrue("arrow hides at the top", device.wait(Until.gone(By.desc(text(R.string.scroll_to_top))), 5000))
+        play(songs())
+        eventually("playing") { player.isPlaying }
+        val bar = find(By.res("mini_player")).visibleBounds
+        device.swipe(bar.centerX(), bar.centerY(), device.displayWidth - 10, bar.centerY(), 12)
+        eventually("player closed") { player.nowPlaying == null && !player.isPlaying }
+        assertTrue(device.wait(Until.gone(By.res("mini_player")), 5000))
+        shot("29_dismissed")
+        eventually("service ended") { !serviceRunning() }
+        launch()
+        Thread.sleep(1500)
+        assertEquals("a closed player must stay closed", null, player.nowPlaying)
+    }
+
+    private fun serviceRunning() = "PlaybackService" in
+        device.executeShellCommand("dumpsys activity services ${context.packageName}").lines()
+            .filter { "ServiceRecord" in it }.joinToString()
+
+    @Test
+    fun j_backGoesHomeThenExits() {
+        launch()
+        play(songs())
+        eventually("playing") { player.isPlaying }
+        tap(R.string.videos)
+        find(By.text(text(R.string.all_folders)))
+        device.pressBack()
+        find(By.text(text(R.string.shuffle_all)))
+        device.pressBack()
+        find(By.text(text(R.string.press_back_to_exit)))
+        shot("30_exit_hint", 100)
+        device.pressBack()
+        assertTrue("left the app", device.wait(Until.gone(By.text(text(R.string.shuffle_all))), 5000))
+        eventually("music stopped") { !player.isPlaying }
+        eventually("service ended") { !serviceRunning() }
+        launch()
+        eventually("queue is back, paused") { player.nowPlaying != null && !player.isPlaying }
+    }
+
+    @Test
+    fun k_pausesWhenLeaving() {
+        launch()
+        runBlocking { app.settings.updateSettings { it.copy(background = BackgroundPlayback.NEVER) } }
+        play(songs())
+        eventually("playing") { player.isPlaying }
+        device.pressHome()
+        eventually("paused after leaving") { !player.isPlaying }
+        runBlocking { app.settings.updateSettings { it.copy(background = BackgroundPlayback.UNTIL_CLOSED) } }
+    }
+
+    @Test
+    fun l_sortVideosAndDelete() {
+        launch()
+        tap(R.string.videos)
+        tapIcon(R.string.sort_by)
+        tap(R.string.sort_title)
+        shot("31_sort_videos")
+        device.pressBack()
+        Thread.sleep(600)
+        // Reads the files behind the library, so this proves the bytes are gone and not just the row.
+        val video = runBlocking { app.media.awaitLibrary() }.videos.first { "copy" in it.title }
+        val path = "/sdcard/${video.folder}${video.fileName}"
+        assertTrue(video.fileName in device.executeShellCommand("ls /sdcard/${video.folder}"))
+        find(By.textContains(video.title)).longClick()
+        tap(R.string.delete_from_device)
+        find(By.res("android:id/button1"), 8000).click()
+        eventually("library updated", 15_000) { app.media.library.value.videos.none { it.id == video.id } }
+        assertTrue("$path still exists", video.fileName !in device.executeShellCommand("ls -a /sdcard/${video.folder}"))
+        assertTrue("moved to trash", ".trashed" !in device.executeShellCommand("ls -a /sdcard/${video.folder}"))
+        shot("32_deleted", 400)
     }
 
     @Test

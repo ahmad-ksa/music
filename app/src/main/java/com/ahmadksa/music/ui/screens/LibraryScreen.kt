@@ -1,5 +1,8 @@
 package com.ahmadksa.music.ui.screens
 
+import com.ahmadksa.music.ui.components.WithScrollToTop
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import com.ahmadksa.music.ui.leftToRight
 import com.ahmadksa.music.ui.joinDetails
 import com.ahmadksa.music.ui.isolated
@@ -199,22 +202,26 @@ fun SongList(
 ) {
     val state = LocalAppState.current
     val playing by state.player.state.collectAsStateWithLifecycle()
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = padding,
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-    ) {
-        item(key = "header") { header() }
-        itemsIndexed(songs, key = { _, s -> s.id }) { i, song ->
-            SongRow(
-                song, i, songs.size,
-                isCurrent = playing.nowPlaying?.songId == song.id,
-                isPlaying = playing.isPlaying,
-                onClick = { state.player.play(songs, i) },
-                onMenu = { state.overlay = Overlay.SongMenu(song, playlistId) },
-                showTrackNumber = showTrackNumbers,
-                modifier = Modifier.animateItem(),
-            )
+    val scroll = rememberLazyListState()
+    WithScrollToTop(scroll) {
+        LazyColumn(
+            state = scroll,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = padding,
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+        ) {
+            item(key = "header") { header() }
+            itemsIndexed(songs, key = { _, s -> s.id }) { i, song ->
+                SongRow(
+                    song, i, songs.size,
+                    isCurrent = playing.nowPlaying?.songId == song.id,
+                    isPlaying = playing.isPlaying,
+                    onClick = { state.player.play(songs, i) },
+                    onMenu = { state.overlay = Overlay.SongMenu(song, playlistId) },
+                    showTrackNumber = showTrackNumbers,
+                    modifier = Modifier.animateItem(),
+                )
+            }
         }
     }
 }
@@ -274,14 +281,18 @@ private fun Playlists(padding: PaddingValues) {
 @Composable
 private fun Albums(albums: List<Album>, padding: PaddingValues) {
     val state = LocalAppState.current
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(152.dp),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = padding.calculateBottomPadding()),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        items(albums, key = { it.id }) { album -> AlbumCard(album) { state.open(AlbumKey(album.id)) } }
+    val scroll = rememberLazyGridState()
+    WithScrollToTop(scroll) {
+        LazyVerticalGrid(
+            state = scroll,
+            columns = GridCells.Adaptive(152.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = padding.calculateBottomPadding()),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            items(albums, key = { it.id }) { album -> AlbumCard(album) { state.open(AlbumKey(album.id)) } }
+        }
     }
 }
 
@@ -314,36 +325,40 @@ private fun Artists(artists: List<Artist>, padding: PaddingValues) {
         MaterialShapes.Cookie9Sided.toShape(), MaterialShapes.Clover8Leaf.toShape(),
         MaterialShapes.Cookie12Sided.toShape(), MaterialShapes.Sunny.toShape(), MaterialShapes.Cookie6Sided.toShape(),
     )
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(112.dp),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = padding.calculateBottomPadding()),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        items(artists, key = { it.id }) { artist ->
-            Column(
-                Modifier.clip(MaterialTheme.shapes.extraLarge).clickable { state.open(ArtistKey(artist.id)) }.padding(4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                SongArtwork(
-                    artist.songs.firstOrNull(),
-                    Modifier.fillMaxWidth().aspectRatio(1f),
-                    shapes[Math.floorMod(artist.id, shapes.size.toLong()).toInt()],
-                )
-                Text(
-                    artist.name.isolated(),
-                    style = MaterialTheme.typography.titleSmallEmphasized,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                Text(
-                    pluralStringResource(R.plurals.song_count, artist.songs.size, artist.songs.size.toString()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+    val scroll = rememberLazyGridState()
+    WithScrollToTop(scroll) {
+        LazyVerticalGrid(
+            state = scroll,
+            columns = GridCells.Adaptive(112.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = padding.calculateBottomPadding()),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            items(artists, key = { it.id }) { artist ->
+                Column(
+                    Modifier.clip(MaterialTheme.shapes.extraLarge).clickable { state.open(ArtistKey(artist.id)) }.padding(4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    SongArtwork(
+                        artist.songs.firstOrNull(),
+                        Modifier.fillMaxWidth().aspectRatio(1f),
+                        shapes[Math.floorMod(artist.id, shapes.size.toLong()).toInt()],
+                    )
+                    Text(
+                        artist.name.isolated(),
+                        style = MaterialTheme.typography.titleSmallEmphasized,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    Text(
+                        pluralStringResource(R.plurals.song_count, artist.songs.size, artist.songs.size.toString()),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
