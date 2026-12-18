@@ -2,7 +2,6 @@ package com.ahmadksa.music.playback
 
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.Immutable
 import androidx.media3.common.C
@@ -77,24 +76,22 @@ class PlayerConnection(private val context: Context, private val app: AppContain
         current.release()
     }
 
+    /** Set by the service while it runs. The argument says whether the queue should come back next time. */
+    var stopService: ((keepQueue: Boolean) -> Unit)? = null
+
     /** Stops the music, removes the notification and ends the service. The queue is kept for next time. */
-    fun shutDown() {
-        controller?.let {
-            it.pause()
-            it.release()
-        }
-        controller = null
-        context.stopService(Intent(context, PlaybackService::class.java))
-        _state.value = PlayerState()
-        updateWidgets(context)
-    }
+    fun shutDown() = close(keepQueue = true)
 
     /** Closes the player for good: nothing comes back until the user picks a song again. */
-    fun dismiss() {
-        // Emptied through the player first, so the service does not store the old position on its way out.
-        controller?.clearMediaItems()
-        app.scope.launch { app.user.saveQueue(emptyList()) }
-        shutDown()
+    fun dismiss() = close(keepQueue = false)
+
+    private fun close(keepQueue: Boolean) {
+        stopService?.invoke(keepQueue)
+        controller?.release()
+        controller = null
+        _state.value = PlayerState()
+        lastWidget = null
+        updateWidgets(context)
     }
 
     fun pause() {

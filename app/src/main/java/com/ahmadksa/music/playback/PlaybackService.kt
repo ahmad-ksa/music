@@ -112,6 +112,7 @@ class PlaybackService : MediaLibraryService() {
             },
         )
 
+        app.player.stopService = ::shutDown
         app.sleepTimer.onVolume = { player.volume = it }
         app.sleepTimer.onFinished = { player.pause() }
 
@@ -131,11 +132,28 @@ class PlaybackService : MediaLibraryService() {
     override fun onTaskRemoved(rootIntent: Intent?) {
         saveState()
         if (background != BackgroundPlayback.ALWAYS || !player.playWhenReady || player.mediaItemCount == 0) {
-            pauseAllPlayersAndStopSelf()
+            shutDown(keepQueue = true)
         }
     }
 
+    /**
+     * Ends playback for real. The player is emptied here, inside the service: a paused player that still
+     * holds songs makes Media3 keep the notification and the foreground service alive for minutes.
+     */
+    private fun shutDown(keepQueue: Boolean) {
+        saveQueueJob?.cancel()
+        val ids = if (keepQueue) List(player.mediaItemCount) { player.getMediaItemAt(it).songId } else emptyList()
+        saveState()
+        if (!keepQueue || (ids.isNotEmpty() && ids.all { it != null })) {
+            app.scope.launch { app.user.saveQueue(ids.filterNotNull()) }
+        }
+        player.stop()
+        player.clearMediaItems()
+        pauseAllPlayersAndStopSelf()
+    }
+
     override fun onDestroy() {
+        app.player.stopService = null
         app.sleepTimer.cancel()
         app.sleepTimer.onVolume = {}
         app.sleepTimer.onFinished = {}
