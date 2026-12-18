@@ -1,0 +1,20 @@
+  Last MediaButtonReceiver: MBR {pi=null, componentName=ComponentInfo{com.ahmadksa.music/androidx.media3.session.MediaButtonReceiver}, type=1, pkg=com.ahmadksa.music}
+  Media button session is com.ahmadksa.music/androidx.media3.session.id./25 (userId=0)
+  Sessions Stack - have 1 sessions:
+    androidx.media3.session.id. com.ahmadksa.music/androidx.media3.session.id./25 (userId=0)
+      ownerPid=7694, ownerUid=10218, userId=0
+      package=com.ahmadksa.music
+      launchIntent=PendingIntent{8d72a42: PendingIntentRecord{f4d112b com.ahmadksa.music startActivity (allowlist: 84f92ca:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+      mediaButtonReceiver=MBR {pi=null, componentName=ComponentInfo{com.ahmadksa.music/androidx.media3.session.MediaButtonReceiver}, type=1, pkg=com.ahmadksa.music}
+      active=true
+      flags=7
+      rating type=0
+      controllers: 9
+      state=PlaybackState {state=PLAYING(3), position=3159, buffered position=62615, speed=1.0, updated=754455, actions=7340027, custom actions=[Action:mName='Add to favorites, mIcon=2131165329, mExtras=Bundle[mParcelledData.dataSize=140], Action:mName='Shuffle, mIcon=2131165362, mExtras=Bundle[mParcelledData.dataSize=140]], active item id=13, error=null}
+      audioAttrs=AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_MUSIC flags=0x800 tags= bundle=null
+      volumeType=LOCAL, controlType=ABSOLUTE, max=0, current=0, volumeControlId=null
+      metadata: size=12, description=نجوم الربع الخالي, نواف السهلي, صحراء
+      queueTitle=null, size=14
+Audio playback (lastly played comes first)
+  uid=10218 packages=com.ahmadksa.music 
+Media session config:
