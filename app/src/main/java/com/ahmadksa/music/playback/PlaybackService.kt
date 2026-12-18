@@ -20,6 +20,7 @@ import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.ShuffleOrder
 import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -52,6 +53,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaLibraryService() {
@@ -61,6 +63,7 @@ class PlaybackService : MediaLibraryService() {
     private lateinit var session: MediaLibrarySession
     private var saveQueueJob: Job? = null
     private var countPlayJob: Job? = null
+    private var shuffleWhenLoaded = false
 
     override fun onCreate() {
         super.onCreate()
@@ -156,6 +159,18 @@ class PlaybackService : MediaLibraryService() {
             .build(),
     )
 
+    /**
+     * Puts the current song first in the shuffled order. ExoPlayer leaves it at a random place, and the
+     * songs before it would never be played.
+     */
+    private fun shuffleFromCurrent() {
+        val count = player.mediaItemCount
+        val current = player.currentMediaItemIndex
+        if (count < 2 || current !in 0 until count) return
+        val order = intArrayOf(current) + (0 until count).filter { it != current }.shuffled()
+        player.setShuffleOrder(ShuffleOrder.DefaultShuffleOrder(order, Random.nextLong()))
+    }
+
     /** Stores the position now; the queue itself is written by [scheduleQueueSave]. */
     private fun saveState() {
         if (player.mediaItemCount == 0) return
@@ -190,7 +205,8 @@ class PlaybackService : MediaLibraryService() {
         val current = saved.getOrNull(snapshot.index)
         val songs = saved.mapNotNull { library.songsById[it] }
         if (songs.isEmpty()) return null
-        player.shuffleModeEnabled = snapshot.shuffle
+        player.shuffleModeEnabled = false
+        shuffleWhenLoaded = snapshot.shuffle
         player.repeatMode = snapshot.repeatMode
         player.playbackParameters = PlaybackParameters(snapshot.speed, snapshot.pitch)
         val index = songs.indexOfFirst { it.id == current }
@@ -226,6 +242,7 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+            if (shuffleModeEnabled) shuffleFromCurrent()
             refreshButtons()
             saveState()
         }
@@ -235,7 +252,12 @@ class PlaybackService : MediaLibraryService() {
         override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) = saveState()
 
         override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
-            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) scheduleQueueSave()
+            if (reason != Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) return
+            scheduleQueueSave()
+            if (shuffleWhenLoaded && !timeline.isEmpty) {
+                shuffleWhenLoaded = false
+                scope.launch { player.shuffleModeEnabled = true }
+            }
         }
 
         override fun onPlayerError(error: PlaybackException) {

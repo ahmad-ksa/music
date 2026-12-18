@@ -44,10 +44,14 @@ fun Page(
                 actions = actions,
                 scrollBehavior = behavior,
                 windowInsets = TopAppBarDefaults.windowInsets,
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
             )
         },
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.nestedScroll(behavior.nestedScrollConnection),
     ) { padding ->
         // The bottom inset is part of LocalBottomSpace, which lists add to their content padding.

@@ -113,7 +113,7 @@ class PlayerConnection(private val context: Context, private val app: AppContain
         val songs = saved.mapNotNull { library.songsById[it] }
         if (songs.isEmpty() || player.mediaItemCount > 0) return
         val index = songs.indexOfFirst { it.id == saved.getOrNull(snapshot.index) }
-        player.shuffleModeEnabled = snapshot.shuffle
+        player.shuffleModeEnabled = false
         player.repeatMode = snapshot.repeatMode
         player.playbackParameters = PlaybackParameters(snapshot.speed, snapshot.pitch)
         player.setMediaItems(
@@ -121,6 +121,7 @@ class PlayerConnection(private val context: Context, private val app: AppContain
             index.coerceAtLeast(0),
             if (index >= 0) snapshot.positionMs else 0,
         )
+        player.shuffleModeEnabled = snapshot.shuffle
         player.prepare()
     }
 
@@ -197,6 +198,8 @@ class PlayerConnection(private val context: Context, private val app: AppContain
     fun shuffle(songs: List<Song>) {
         if (songs.isEmpty()) return
         withPlayer {
+            // Switching the mode on after loading makes the service start the order at the chosen song.
+            it.shuffleModeEnabled = false
             it.setMediaItems(songs.map(Song::toMediaItem), Random.nextInt(songs.size), 0)
             it.shuffleModeEnabled = true
             it.prepare()

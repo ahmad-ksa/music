@@ -42,7 +42,7 @@ data class EqualizerSettings(
     val enabled: Boolean = false,
     /** Band gains in millibels, one per hardware band. Empty means flat. */
     val bands: List<Int> = emptyList(),
-    /** Index of the device preset in use, or -1 for custom. */
+    /** Index of the preset in use, or -1 for custom. */
     val preset: Int = -1,
     val bass: Int = 0,
     val loudness: Int = 0,

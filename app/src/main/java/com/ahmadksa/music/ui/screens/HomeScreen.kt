@@ -201,7 +201,7 @@ private fun HeroCarousel(songs: List<Song>) {
                     .graphicsLayer {
                         val info = carouselItemDrawInfo
                         val range = info.maxSize - info.minSize
-                        alpha = if (range <= 0f) 1f else (((info.size - info.minSize) / range - 0.5f) * 2f).coerceIn(0f, 1f)
+                        alpha = if (range <= 0f) 1f else (((info.size - info.minSize) / range - 0.8f) * 5f).coerceIn(0f, 1f)
                     }
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f))))
                     .padding(start = 20.dp, end = 20.dp, top = 48.dp, bottom = 18.dp),

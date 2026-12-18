@@ -95,3 +95,16 @@ class LibraryTest {
         assertEquals("1", formatSpeed(1f))
     }
 }
+
+class EqualizerPresetTest {
+    @Test
+    fun fitsAnyBandLayout() {
+        val bass = com.ahmadksa.music.playback.EqualizerPreset.BASS
+        assertEquals(listOf(600, 400, 0, 0, 100), bass.levels(listOf(60, 230, 910, 3600, 14000), -1500, 1500))
+        val wide = bass.levels(listOf(31, 125, 20000), -1500, 1500)
+        assertEquals(600, wide.first())
+        assertTrue(wide[1] in 401..599)
+        assertEquals(100, wide.last())
+        assertEquals(200, bass.levels(listOf(60), -200, 200).single())
+    }
+}

@@ -72,6 +72,9 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
     val state: StateFlow<VideoUiState> = _state.asStateFlow()
 
     init {
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setPreferredTextLanguage(application.resources.configuration.locales[0].language)
+            .build()
         player.addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {
                 _state.update {

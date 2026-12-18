@@ -12,6 +12,7 @@ adb shell content call --uri content://media --method scan_volume --arg external
 adb install -r $APK; adb install -r $TEST
 adb logcat -G 8M; adb logcat -c
 adb shell wm size 1080x2340; adb shell wm density 420
+adb shell settings put secure immersive_mode_confirmations confirmed
 # First launch, before any permission.
 adb shell cmd locale set-app-locales $PKG --locales ar
 adb shell am start -W -n $PKG/com.ahmadksa.music.MainActivity; sleep 4; adb exec-out screencap -p > $OUT/00_welcome_ar.png
@@ -47,7 +48,7 @@ adb shell am start -a com.ahmadksa.music.OPEN_PLAYER -n $R/.MainActivity; sleep 
 V=$(adb shell content query --uri content://media/external/video/media --projection _id | head -1 | sed 's/.*_id=//' | tr -d '\r')
 adb shell am start -a android.intent.action.VIEW -d content://media/external/video/media/$V -t video/mp4 -n $R/.video.VideoPlayerActivity; sleep 4; adb exec-out screencap -p > $OUT/42_release_video.png
 adb logcat -d > /tmp/log.txt
-grep -E "FATAL EXCEPTION|AndroidRuntime|ANR in|StrictMode.*ahmadksa" -A25 /tmp/log.txt | head -400 > $OUT/crashes.txt
+grep -E "FATAL EXCEPTION|E AndroidRuntime|ANR in" -A25 /tmp/log.txt | head -400 > $OUT/crashes.txt
 grep -E " E .*(ahmadksa|Nagham)|ExoPlayer|MediaSession|Equalizer" /tmp/log.txt | head -200 > $OUT/app_log.txt
 for f in $(find $OUT -name '*.png'); do convert $f -resize 50% -quality 82 ${f%.png}.jpg && rm $f; done
 ! grep -lE "FAILURES|Process crashed|INSTRUMENTATION_FAILED" $OUT/result_*.txt

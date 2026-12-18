@@ -319,13 +319,14 @@ private fun MovingArtwork(
     val playing by animateFloatAsState(
         if (isPlaying) 1f else 0f, MaterialTheme.motionScheme.slowSpatialSpec(), label = "cover",
     )
+    // The twelve scallops repeat every 30 degrees, so wrapping there is invisible and pausing turns back little.
     var angle by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(isPlaying, interactive) {
         if (isPlaying && interactive) {
             var last = 0L
             while (true) {
                 withFrameMillis { now ->
-                    if (last != 0L) angle = (angle + (now - last) * 0.006f) % 360f
+                    if (last != 0L) angle = (angle + (now - last) * 0.006f) % 30f
                     last = now
                 }
             }
@@ -369,10 +370,16 @@ private fun MovingArtwork(
                 rotationZ = dragX.value / size.width * 10f
             }
             .then(swipe)
-            .clip(MorphShape(morph, shapeProgress, angle))
+            .clip(MorphShape(morph, shapeProgress, angle * shapeProgress))
             .clickable(onClickLabel = openLabel, onClick = onClick),
     ) {
-        SongArtwork(song, Modifier.fillMaxSize(), contentDescription = stringResource(R.string.artwork))
+        SongArtwork(
+            song,
+            Modifier.fillMaxSize(),
+            contentDescription = stringResource(R.string.artwork),
+            // Loaded once at full size; otherwise the mini player's small copy would be stretched.
+            pixels = 1024,
+        )
     }
 }
 

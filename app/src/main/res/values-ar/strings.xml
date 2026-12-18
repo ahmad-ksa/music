@@ -90,6 +90,15 @@
     <string name="equalizer_body">اضبط الصوت ليناسب سماعتك</string>
     <string name="equalizer_unavailable">لا يوجد معادل صوتي مدمج في هذا الجهاز</string>
     <string name="equalizer_start_player">شغّل أغنية أولاً ثم اضبط صوتها من هنا</string>
+    <string name="preset_flat">متوازن</string>
+    <string name="preset_bass">جهير</string>
+    <string name="preset_vocal">صوت المغني</string>
+    <string name="preset_pop">بوب</string>
+    <string name="preset_rock">روك</string>
+    <string name="preset_electronic">إلكتروني</string>
+    <string name="preset_oriental">شرقي</string>
+    <string name="preset_classical">كلاسيكي</string>
+    <string name="preset_treble">نغمات حادة</string>
     <string name="custom">مخصص</string>
     <string name="bass_boost">تعزيز الجهير</string>
     <string name="loudness">رفع الصوت</string>

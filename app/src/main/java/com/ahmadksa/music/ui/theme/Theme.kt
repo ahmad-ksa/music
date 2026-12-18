@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.ahmadksa.music.R
 import com.ahmadksa.music.data.AppSettings
 import com.ahmadksa.music.data.ColorSource
@@ -49,7 +50,10 @@ val Alexandria = FontFamily(
 private fun appTypography(): Typography {
     val base = Typography()
     fun TextStyle.text() = copy(fontFamily = Alexandria)
-    fun TextStyle.strong(weight: FontWeight) = copy(fontFamily = Alexandria, fontWeight = weight)
+
+    // Arabic letters reach further below the line than the default line height allows for.
+    fun TextStyle.strong(weight: FontWeight) =
+        copy(fontFamily = Alexandria, fontWeight = weight, lineHeight = maxOf(lineHeight.value, fontSize.value * 1.5f).sp)
     return base.copy(
         displayLarge = base.displayLarge.strong(FontWeight.Bold),
         displayMedium = base.displayMedium.strong(FontWeight.Bold),
@@ -102,7 +106,7 @@ fun NaghamTheme(settings: AppSettings, artworkSeed: Color?, content: @Composable
         seedColor = seed,
         isDark = dark,
         isAmoled = settings.amoled && dark,
-        style = PaletteStyle.Vibrant,
+        style = PaletteStyle.TonalSpot,
     )
     val target = if (useWallpaper) {
         remember(dark, settings.amoled) {

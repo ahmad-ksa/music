@@ -4,6 +4,7 @@ import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
 import android.media.audiofx.LoudnessEnhancer
 import android.util.Log
+import com.ahmadksa.music.R
 import com.ahmadksa.music.data.EqualizerSettings
 import com.ahmadksa.music.data.SettingsStore
 import kotlinx.coroutines.CoroutineScope
@@ -15,6 +16,8 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.math.ln
+import kotlin.math.roundToInt
 
 /** What the equalizer built into this device offers. */
 data class EqualizerInfo(
@@ -22,10 +25,39 @@ data class EqualizerInfo(
     val frequencies: List<Int>,
     val minLevel: Int,
     val maxLevel: Int,
-    val presets: List<EqualizerPreset>,
 )
 
-data class EqualizerPreset(val name: String, val levels: List<Int>)
+/** Curves in decibels at 60 Hz, 230 Hz, 910 Hz, 3.6 kHz and 14 kHz, fitted to whatever bands a device has. */
+enum class EqualizerPreset(val label: Int, private val curve: List<Float>) {
+    FLAT(R.string.preset_flat, listOf(0f, 0f, 0f, 0f, 0f)),
+    BASS(R.string.preset_bass, listOf(6f, 4f, 0f, 0f, 1f)),
+    VOCAL(R.string.preset_vocal, listOf(-2f, 0f, 4f, 3f, 0f)),
+    POP(R.string.preset_pop, listOf(-1f, 2f, 4f, 2f, -1f)),
+    ROCK(R.string.preset_rock, listOf(5f, 2f, -1f, 3f, 5f)),
+    ELECTRONIC(R.string.preset_electronic, listOf(5f, 3f, -1f, 2f, 5f)),
+    ORIENTAL(R.string.preset_oriental, listOf(3f, 1f, 2f, 4f, 2f)),
+    CLASSICAL(R.string.preset_classical, listOf(4f, 2f, -1f, 3f, 4f)),
+    TREBLE(R.string.preset_treble, listOf(0f, 0f, 1f, 4f, 6f)),
+    ;
+
+    fun levels(frequencies: List<Int>, min: Int, max: Int): List<Int> = frequencies.map { hz ->
+        val x = ln(hz.coerceAtLeast(1).toFloat())
+        val next = ANCHORS.indexOfFirst { it >= x }
+        val db = when {
+            next == 0 -> curve.first()
+            next < 0 -> curve.last()
+            else -> {
+                val t = (x - ANCHORS[next - 1]) / (ANCHORS[next] - ANCHORS[next - 1])
+                curve[next - 1] + (curve[next] - curve[next - 1]) * t
+            }
+        }
+        (db * 100).roundToInt().coerceIn(min, max)
+    }
+
+    private companion object {
+        val ANCHORS = listOf(60f, 230f, 910f, 3600f, 14000f).map { ln(it) }
+    }
+}
 
 class EqualizerController(private val store: SettingsStore, private val scope: CoroutineScope) {
     private val _settings = MutableStateFlow(EqualizerSettings())
@@ -70,8 +102,9 @@ class EqualizerController(private val store: SettingsStore, private val scope: C
     }
 
     fun selectPreset(index: Int) {
-        val preset = info.value?.presets?.getOrNull(index) ?: return
-        update { it.copy(enabled = true, preset = index, bands = preset.levels) }
+        val device = info.value ?: return
+        val levels = EqualizerPreset.entries[index].levels(device.frequencies, device.minLevel, device.maxLevel)
+        update { it.copy(enabled = true, preset = index, bands = levels) }
     }
 
     fun setBand(band: Int, level: Int) {
@@ -101,18 +134,10 @@ class EqualizerController(private val store: SettingsStore, private val scope: C
 
     private fun Equalizer.readInfo(): EqualizerInfo {
         val bandCount = numberOfBands.toInt()
-        val presets = List(numberOfPresets.toInt()) { index ->
-            usePreset(index.toShort())
-            EqualizerPreset(
-                name = getPresetName(index.toShort()),
-                levels = List(bandCount) { getBandLevel(it.toShort()).toInt() },
-            )
-        }
         return EqualizerInfo(
             frequencies = List(bandCount) { getCenterFreq(it.toShort()) / 1000 },
             minLevel = bandLevelRange[0].toInt(),
             maxLevel = bandLevelRange[1].toInt(),
-            presets = presets,
         )
     }
 

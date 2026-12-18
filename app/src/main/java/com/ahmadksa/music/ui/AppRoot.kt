@@ -119,7 +119,7 @@ fun AppRoot(app: AppContainer, openPlayer: Flow<Unit>, requestDelete: (Song) -> 
 
     CompositionLocalProvider(LocalAppState provides state) {
         Surface(
-            color = MaterialTheme.colorScheme.surface,
+            color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier.fillMaxSize().semantics { testTagsAsResourceId = true },
         ) {
             Shell(state)
@@ -206,7 +206,7 @@ private fun PlayerBackHandler(sheet: PlayerSheetState) {
 @Composable
 private fun BottomBar(navigator: Navigator, modifier: Modifier) {
     val haptics = LocalHapticFeedback.current
-    ShortNavigationBar(modifier) {
+    ShortNavigationBar(modifier, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
         tabs.forEach { tab ->
             val selected = navigator.tab == tab.key
             ShortNavigationBarItem(

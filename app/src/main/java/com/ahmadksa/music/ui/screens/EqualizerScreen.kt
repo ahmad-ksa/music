@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ahmadksa.music.R
+import com.ahmadksa.music.playback.EqualizerPreset
 import com.ahmadksa.music.ui.LocalAppState
 import com.ahmadksa.music.ui.components.EmptyState
 import com.ahmadksa.music.ui.components.ValueSlider
@@ -101,18 +102,18 @@ fun EqualizerScreen() {
                             shapes = FilterChipDefaults.shapes(),
                         )
                     }
-                    itemsIndexed(device.presets) { i, preset ->
+                    itemsIndexed(EqualizerPreset.entries) { i, preset ->
                         FilterChip(
                             selected = settings.preset == i,
                             onClick = { controller.selectPreset(i) },
-                            label = { Text(preset.name) },
+                            label = { Text(stringResource(preset.label)) },
                             shapes = FilterChipDefaults.shapes(),
                         )
                     }
                 }
                 Surface(
                     shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    color = MaterialTheme.colorScheme.surface,
                     modifier = Modifier.padding(16.dp).fillMaxWidth(),
                 ) {
                     // Frequencies read from low to high, left to right, in every language.

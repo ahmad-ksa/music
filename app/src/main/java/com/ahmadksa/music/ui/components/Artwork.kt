@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.scale
 import androidx.palette.graphics.Palette
@@ -41,6 +42,7 @@ import coil3.fetch.FetchResult
 import coil3.fetch.Fetcher
 import coil3.fetch.ImageFetchResult
 import coil3.key.Keyer
+import coil3.request.ImageRequest
 import coil3.request.Options
 import coil3.size.pxOrElse
 import com.ahmadksa.music.data.Song
@@ -87,9 +89,11 @@ fun SongArtwork(
     modifier: Modifier = Modifier,
     shape: Shape? = null,
     contentDescription: String? = null,
+    pixels: Int? = null,
 ) {
     Artwork(
         model = song?.let { Thumbnail(it.uri, it.dateAddedSec) },
+        pixels = pixels,
         seedKey = song?.albumId ?: 0,
         modifier = modifier,
         shape = shape,
@@ -117,13 +121,18 @@ fun Artwork(
     shape: Shape? = null,
     contentDescription: String?,
     isVideo: Boolean = false,
+    pixels: Int? = null,
 ) {
+    val context = LocalContext.current
+    val request = remember(model, pixels) {
+        if (pixels == null) model else ImageRequest.Builder(context).data(model).size(pixels).build()
+    }
     var loaded by remember(model) { mutableStateOf(false) }
     Box(if (shape != null) modifier.clip(shape) else modifier) {
         if (!loaded) GeneratedCover(seedKey, isVideo)
         if (model != null) {
             AsyncImage(
-                model = model,
+                model = request,
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
                 onState = { loaded = it is AsyncImagePainter.State.Success },

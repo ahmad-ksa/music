@@ -1,7 +1,11 @@
 package com.ahmadksa.music
 
+import android.app.LocaleManager
 import android.content.Context
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Intent
+import android.content.res.Configuration
 import androidx.media3.common.Player
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -14,6 +18,7 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.ahmadksa.music.data.Song
 import com.ahmadksa.music.playback.SleepState
+import com.ahmadksa.music.widget.PlayerWidgetReceiver
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -46,7 +51,14 @@ class WalkthroughTest {
         device.wakeUp()
     }
 
-    private fun text(id: Int) = context.getString(id)
+    /** The per-app language is set by the script; the test context does not pick it up by itself. */
+    private val localized: Context by lazy {
+        val locales = context.getSystemService(LocaleManager::class.java).applicationLocales
+        if (locales.isEmpty) context
+        else context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocales(locales) })
+    }
+
+    private fun text(id: Int) = localized.getString(id)
     private fun shot(name: String, settle: Long = 900) {
         Thread.sleep(settle)
         device.takeScreenshot(File(shots, "$name.png"))
@@ -112,6 +124,8 @@ class WalkthroughTest {
         val before = onMain { app.player.positionMs }
         eventually("position moves") { app.player.positionMs > before + 800 }
         assertTrue(player.shuffle)
+        // Every song is still ahead when shuffling starts.
+        eventually("shuffle starts at the current song") { player.queue.size == 14 && player.queue.first().index == player.index }
         shot("02_home_playing")
         openPlayer()
         shot("03_player")
@@ -224,8 +238,8 @@ class WalkthroughTest {
         device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, 0.7f)
         tap(R.string.equalizer)
         eventually("equalizer ready") { app.equalizer.info.value != null }
-        onMain { app.equalizer.selectPreset(3) }
-        eventually("preset chosen") { app.equalizer.settings.value.enabled && app.equalizer.settings.value.preset == 3 }
+        tap(R.string.preset_bass)
+        eventually("preset chosen") { app.equalizer.settings.value.let { it.enabled && it.bands.first() > 300 } }
         shot("19_equalizer", 1500)
         onMain { app.equalizer.update { it.copy(enabled = false, preset = -1, bands = emptyList()) } }
     }
@@ -278,6 +292,25 @@ class WalkthroughTest {
         launch()
         eventually("progress saved", 5000) { app.user.videosInProgress.value.isNotEmpty() }
         shot("26_home_continue", 1500)
+    }
+
+    @Test
+    fun h_widget() {
+        launch()
+        play(songs())
+        eventually("playing") { player.isPlaying }
+        device.pressHome()
+        val manager = AppWidgetManager.getInstance(context)
+        onMain { manager.requestPinAppWidget(ComponentName(context, PlayerWidgetReceiver::class.java), null, null) }
+        device.wait(Until.findObject(By.textStartsWith("Add")), 6000)?.click()
+        Thread.sleep(2500)
+        device.pressHome()
+        shot("27_widget", 2500)
+        // Only assert when this launcher placed the widget.
+        device.findObject(By.desc(context.getString(R.string.pause)))?.let {
+            it.click()
+            eventually("widget pauses") { !player.isPlaying }
+        }
     }
 
     private fun showVideoControls() {
