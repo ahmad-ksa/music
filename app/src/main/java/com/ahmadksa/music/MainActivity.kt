@@ -1,6 +1,7 @@
 package com.ahmadksa.music
 
 import android.app.Activity
+import android.app.SearchManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -27,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.ahmadksa.music.data.AppSettings
 import com.ahmadksa.music.data.Song
+import com.ahmadksa.music.data.search
 import com.ahmadksa.music.ui.AppRoot
 import com.ahmadksa.music.ui.components.ArtworkColors
 import com.ahmadksa.music.ui.components.ProvideHaptics
@@ -124,6 +126,13 @@ class MainActivity : ComponentActivity() {
             ACTION_OPEN_PLAYER -> openPlayer.trySend(Unit)
             ACTION_SHUFFLE -> lifecycleScope.launch {
                 container.player.shuffle(container.media.awaitLibrary().songs)
+            }
+            // "Play … on Nagham" from the voice assistant. An empty query means anything will do.
+            MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH -> lifecycleScope.launch {
+                val library = container.media.awaitLibrary()
+                val query = intent.getStringExtra(SearchManager.QUERY).orEmpty()
+                if (query.isBlank()) container.player.shuffle(library.songs)
+                else container.player.play(library.search(query).songs)
             }
             Intent.ACTION_VIEW -> intent.data?.let { uri ->
                 lifecycleScope.launch {

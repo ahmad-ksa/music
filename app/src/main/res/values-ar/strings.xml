@@ -140,14 +140,12 @@
     <string name="skip_silence">تخطي الصمت</string>
     <string name="skip_silence_body">يختصر المقاطع الصامتة داخل الأغاني</string>
     <string name="min_duration">إخفاء المقاطع القصيرة</string>
-    <string name="min_duration_value">أقصر من %1$d ثانية</string>
     <string name="min_duration_off">عرض كل المقاطع</string>
     <string name="resume_videos">إكمال الفيديو</string>
     <string name="resume_videos_body">يبدأ من حيث توقفت</string>
     <string name="video_pip">النافذة العائمة</string>
     <string name="video_pip_body">تابع المشاهدة في نافذة صغيرة عند الخروج</string>
     <string name="seek_step">القفز بالنقر المزدوج</string>
-    <string name="seconds_value">%1$d ثانية</string>
     <string name="language">اللغة</string>
     <string name="language_body">العربية أو الإنجليزية</string>
     <string name="clear_history">مسح سجل الاستماع</string>
@@ -192,12 +190,9 @@
     <string name="resumed_at">أُكمل من %1$s</string>
     <string name="brightness">السطوع</string>
     <string name="volume">الصوت</string>
-    <string name="rewind_seconds">رجوع %1$d ثانية</string>
-    <string name="forward_seconds">تقديم %1$d ثانية</string>
     <string name="widget_description">تحكم بموسيقاك من الشاشة الرئيسية</string>
     <string name="widget_idle">اضغط تشغيل لتكمل من حيث توقفت</string>
     <string name="seek_bar">موضع الأغنية</string>
-    <string name="playing_now">يعمل الآن</string>
     <string name="artwork">غلاف الألبوم</string>
     <string name="shortcut_shuffle">تشغيل عشوائي للكل</string>
     <plurals name="song_count">
@@ -231,5 +226,37 @@
         <item quantity="few">%d دقائق</item>
         <item quantity="many">%d دقيقة</item>
         <item quantity="other">%d دقيقة</item>
+    </plurals>
+    <plurals name="seconds_value">
+        <item quantity="zero">%d ثانية</item>
+        <item quantity="one" tools:ignore="ImpliedQuantity">ثانية واحدة</item>
+        <item quantity="two" tools:ignore="ImpliedQuantity">ثانيتان</item>
+        <item quantity="few">%d ثوانٍ</item>
+        <item quantity="many">%d ثانية</item>
+        <item quantity="other">%d ثانية</item>
+    </plurals>
+    <plurals name="min_duration_value">
+        <item quantity="zero">أقصر من %d ثانية</item>
+        <item quantity="one" tools:ignore="ImpliedQuantity">أقصر من ثانية</item>
+        <item quantity="two" tools:ignore="ImpliedQuantity">أقصر من ثانيتين</item>
+        <item quantity="few">أقصر من %d ثوانٍ</item>
+        <item quantity="many">أقصر من %d ثانية</item>
+        <item quantity="other">أقصر من %d ثانية</item>
+    </plurals>
+    <plurals name="rewind_seconds">
+        <item quantity="zero">رجوع %d ثانية</item>
+        <item quantity="one" tools:ignore="ImpliedQuantity">رجوع ثانية</item>
+        <item quantity="two" tools:ignore="ImpliedQuantity">رجوع ثانيتين</item>
+        <item quantity="few">رجوع %d ثوانٍ</item>
+        <item quantity="many">رجوع %d ثانية</item>
+        <item quantity="other">رجوع %d ثانية</item>
+    </plurals>
+    <plurals name="forward_seconds">
+        <item quantity="zero">تقديم %d ثانية</item>
+        <item quantity="one" tools:ignore="ImpliedQuantity">تقديم ثانية</item>
+        <item quantity="two" tools:ignore="ImpliedQuantity">تقديم ثانيتين</item>
+        <item quantity="few">تقديم %d ثوانٍ</item>
+        <item quantity="many">تقديم %d ثانية</item>
+        <item quantity="other">تقديم %d ثانية</item>
     </plurals>
 </resources>

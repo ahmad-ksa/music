@@ -140,14 +140,12 @@
     <string name="skip_silence">Skip silence</string>
     <string name="skip_silence_body">Shortens silent parts inside songs</string>
     <string name="min_duration">Hide short audio</string>
-    <string name="min_duration_value">Shorter than %1$d seconds</string>
     <string name="min_duration_off">Show everything</string>
     <string name="resume_videos">Resume videos</string>
     <string name="resume_videos_body">Start where you stopped watching</string>
     <string name="video_pip">Picture-in-picture</string>
     <string name="video_pip_body">Keep watching in a small window when you leave</string>
     <string name="seek_step">Double-tap to skip</string>
-    <string name="seconds_value">%1$d seconds</string>
     <string name="language">Language</string>
     <string name="language_body">Arabic or English</string>
     <string name="clear_history">Clear listening history</string>
@@ -192,12 +190,9 @@
     <string name="resumed_at">Resumed at %1$s</string>
     <string name="brightness">Brightness</string>
     <string name="volume">Volume</string>
-    <string name="rewind_seconds">Back %1$d seconds</string>
-    <string name="forward_seconds">Forward %1$d seconds</string>
     <string name="widget_description">Control your music from the home screen</string>
     <string name="widget_idle">Tap play to pick up where you left off</string>
     <string name="seek_bar">Song position</string>
-    <string name="playing_now">Playing</string>
     <string name="artwork">Cover art</string>
     <string name="shortcut_shuffle">Shuffle all songs</string>
     <plurals name="song_count">
@@ -215,5 +210,21 @@
     <plurals name="minutes">
         <item quantity="one">%d minute</item>
         <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="seconds_value">
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
+    <plurals name="min_duration_value">
+        <item quantity="one">Shorter than %d second</item>
+        <item quantity="other">Shorter than %d seconds</item>
+    </plurals>
+    <plurals name="rewind_seconds">
+        <item quantity="one">Back %d second</item>
+        <item quantity="other">Back %d seconds</item>
+    </plurals>
+    <plurals name="forward_seconds">
+        <item quantity="one">Forward %d second</item>
+        <item quantity="other">Forward %d seconds</item>
     </plurals>
 </resources>

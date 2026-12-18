@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -216,7 +217,7 @@ fun SettingsScreen() {
                     }
                     row { i, n ->
                         SliderRow(
-                            i, n, R.string.seek_step, stringResource(R.string.seconds_value, settings.seekStepSec),
+                            i, n, R.string.seek_step, pluralStringResource(R.plurals.seconds_value, settings.seekStepSec, settings.seekStepSec),
                             settings.seekStepSec, 5f..30f, 5,
                         ) { v -> update { it.copy(seekStepSec = v) } }
                     }
@@ -226,7 +227,7 @@ fun SettingsScreen() {
                         SliderRow(
                             i, n, R.string.min_duration,
                             if (settings.minDurationSec == 0) stringResource(R.string.min_duration_off)
-                            else stringResource(R.string.min_duration_value, settings.minDurationSec),
+                            else pluralStringResource(R.plurals.min_duration_value, settings.minDurationSec, settings.minDurationSec),
                             settings.minDurationSec, 0f..60f, 5,
                         ) { v -> update { it.copy(minDurationSec = v) } }
                     }

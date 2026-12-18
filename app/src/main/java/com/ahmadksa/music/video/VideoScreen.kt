@@ -97,6 +97,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -439,7 +440,7 @@ private fun BoxScope.HintBubble(hint: Hint?) {
                     }
                     is Hint.Skip -> {
                         Icon(if (h.forward) Icons.Rounded.FastForward else Icons.Rounded.FastRewind, null)
-                        Text(stringResource(R.string.seconds_value, h.totalSec), style = style)
+                        Text(pluralStringResource(R.plurals.seconds_value, h.totalSec, h.totalSec), style = style)
                     }
                     is Hint.FitMode -> Text(stringResource(h.fit), style = style)
                 }
@@ -512,11 +513,11 @@ private fun Controls(
                     horizontalArrangement = Arrangement.spacedBy(28.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BigTool(Icons.Rounded.FastRewind, stringResource(R.string.rewind_seconds, seconds)) {
+                    BigTool(Icons.Rounded.FastRewind, pluralStringResource(R.plurals.rewind_seconds, seconds, seconds)) {
                         onInteract(); model.seekBy(-seekStepMs)
                     }
                     VideoPlayButton(state) { onInteract(); model.togglePlay() }
-                    BigTool(Icons.Rounded.FastForward, stringResource(R.string.forward_seconds, seconds)) {
+                    BigTool(Icons.Rounded.FastForward, pluralStringResource(R.plurals.forward_seconds, seconds, seconds)) {
                         onInteract(); model.seekBy(seekStepMs)
                     }
                 }

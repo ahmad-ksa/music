@@ -35,8 +35,14 @@ class LyricsRepository(private val context: Context, private val user: UserLibra
 
     suspend fun readFile(uri: Uri): String? = withContext(Dispatchers.IO) {
         context.contentResolver.openInputStream(uri)?.use { input ->
-            val bytes = input.readNBytes(MAX_FILE_BYTES)
-            decodeText(bytes)
+            val buffer = ByteArray(MAX_FILE_BYTES)
+            var size = 0
+            while (size < buffer.size) {
+                val read = input.read(buffer, size, buffer.size - size)
+                if (read < 0) break
+                size += read
+            }
+            decodeText(buffer.copyOf(size))
         }
     }
 

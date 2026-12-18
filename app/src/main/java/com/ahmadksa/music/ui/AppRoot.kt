@@ -55,6 +55,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntry
@@ -116,7 +118,10 @@ fun AppRoot(app: AppContainer, openPlayer: Flow<Unit>, requestDelete: (Song) -> 
     LaunchedEffect(Unit) { openPlayer.collect { sheet.expand() } }
 
     CompositionLocalProvider(LocalAppState provides state) {
-        Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.fillMaxSize().semantics { testTagsAsResourceId = true },
+        ) {
             Shell(state)
         }
         OverlayHost()

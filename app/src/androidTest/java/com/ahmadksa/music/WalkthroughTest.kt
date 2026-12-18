@@ -1,0 +1,291 @@
+package com.ahmadksa.music
+
+import android.content.Context
+import android.content.Intent
+import androidx.media3.common.Player
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
+import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import com.ahmadksa.music.data.Song
+import com.ahmadksa.music.playback.SleepState
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.FixMethodOrder
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+import java.io.File
+
+/**
+ * Drives the real app on a device with the files from ci/make_media.py and keeps a screenshot of every
+ * step. Labels come from resources, so the same run works in every language and window size.
+ */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class WalkthroughTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val device = UiDevice.getInstance(instrumentation)
+    private val context: Context = instrumentation.targetContext
+    private val app get() = context.container
+    private val run = InstrumentationRegistry.getArguments().getString("run", "default")
+    private val shots = File(context.getExternalFilesDir(null), "shots/$run").apply { mkdirs() }
+
+    @Before
+    fun setUp() {
+        // Music keeps the screen moving, so waiting for idle would time out on every step.
+        Configurator.getInstance().waitForIdleTimeout = 0
+        device.wakeUp()
+    }
+
+    private fun text(id: Int) = context.getString(id)
+    private fun shot(name: String, settle: Long = 900) {
+        Thread.sleep(settle)
+        device.takeScreenshot(File(shots, "$name.png"))
+    }
+
+    private fun find(selector: BySelector, timeout: Long = 10_000): UiObject2 {
+        val found = device.wait(Until.findObject(selector), timeout)
+        if (found == null) shot("FAILED_${System.currentTimeMillis()}", 0)
+        assertNotNull("Not on screen: $selector", found)
+        return found!!
+    }
+
+    private fun tap(id: Int) = find(By.text(text(id))).click()
+    private fun tapIcon(id: Int) = find(By.desc(text(id))).click()
+    private fun eventually(what: String, timeout: Long = 10_000, check: () -> Boolean) {
+        val end = System.currentTimeMillis() + timeout
+        while (!onMain(check)) {
+            if (System.currentTimeMillis() > end) {
+                shot("FAILED_${System.currentTimeMillis()}", 0)
+                throw AssertionError("Timed out: $what; state=${onMain { app.player.state.value.copy(queue = emptyList()) }}")
+            }
+            Thread.sleep(100)
+        }
+    }
+
+    private fun <T> onMain(block: () -> T): T {
+        var result: Result<T>? = null
+        instrumentation.runOnMainSync { result = runCatching(block) }
+        return result!!.getOrThrow()
+    }
+
+    private val player get() = app.player.state.value
+    private fun songs(): List<Song> = runBlocking { app.media.awaitLibrary() }.songs
+    private fun play(list: List<Song>, index: Int = 0) = onMain { app.player.play(list, index) }
+
+    private fun launch() {
+        context.startActivity(
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+        )
+        find(By.text(text(R.string.home)))
+    }
+
+    private fun openPlayer() {
+        if (device.findObject(By.desc(text(R.string.lyrics))) == null) {
+            find(By.res("mini_player")).click()
+        }
+        find(By.desc(text(R.string.queue)))
+        Thread.sleep(700)
+    }
+
+    private fun closePlayer() {
+        device.findObject(By.desc(text(R.string.collapse_player)))?.click()
+        Thread.sleep(700)
+    }
+
+    @Test
+    fun a_homeAndPlayback() {
+        launch()
+        assertEquals(14, songs().size)
+        shot("01_home")
+        tap(R.string.shuffle_all)
+        eventually("music plays") { player.isPlaying }
+        val before = onMain { app.player.positionMs }
+        eventually("position moves") { app.player.positionMs > before + 800 }
+        assertTrue(player.shuffle)
+        shot("02_home_playing")
+        openPlayer()
+        shot("03_player")
+        val first = player.nowPlaying?.songId
+        tapIcon(R.string.next)
+        eventually("next song") { player.nowPlaying?.songId != first }
+        tapIcon(R.string.pause)
+        eventually("paused") { !player.isPlaying }
+        shot("04_player_paused", 1500)
+        closePlayer()
+    }
+
+    @Test
+    fun b_lyricsQueueAndModes() {
+        launch()
+        val all = songs()
+        val withLyrics = all.first { it.title == "ضوء المدينة" }
+        play(listOf(withLyrics) + (all - withLyrics))
+        eventually("song with lyrics") { player.nowPlaying?.songId == withLyrics.id && player.isPlaying }
+        openPlayer()
+        tapIcon(R.string.lyrics)
+        find(By.textContains("والضوء يمشي"))
+        onMain { app.player.seekTo(9_500) }
+        shot("05_lyrics", 1800)
+        tapIcon(R.string.queue)
+        shot("06_queue", 1200)
+        onMain { app.player.moveQueueItem(1, 3) }
+        eventually("queue moved") { player.queue[3].songId == (all - withLyrics)[0].id }
+        onMain { app.player.removeQueueItem(1) }
+        eventually("queue row removed") { player.queue.size == all.size - 1 }
+        tapIcon(R.string.repeat_off)
+        eventually("repeat all") { player.repeatMode == Player.REPEAT_MODE_ALL }
+        tapIcon(R.string.playback_speed)
+        find(By.text("1.5×")).click()
+        eventually("speed") { player.speed == 1.5f }
+        shot("07_speed")
+        tap(R.string.reset)
+        eventually("speed reset") { player.speed == 1f }
+        device.pressBack()
+        Thread.sleep(600)
+        tapIcon(R.string.sleep_timer)
+        shot("08_sleep")
+        tap(R.string.sleep_end_of_track)
+        eventually("timer set") { app.sleepTimer.state.value == SleepState.EndOfTrack }
+        onMain { app.player.seekTo(player.durationMs - 1500) }
+        eventually("stops at the end of the song", 8000) { !player.isPlaying }
+        assertEquals(SleepState.Off, app.sleepTimer.state.value)
+        onMain { app.player.cycleRepeat(); app.player.cycleRepeat() }
+    }
+
+    @Test
+    fun c_libraryAndPlaylists() {
+        launch()
+        tap(R.string.library)
+        find(By.text(text(R.string.songs)))
+        shot("09_songs")
+        tap(R.string.albums)
+        shot("10_albums")
+        find(By.text("Glass Horizon")).click()
+        find(By.text("Paper Lanterns"))
+        shot("11_album")
+        tapIcon(R.string.back)
+        find(By.text(text(R.string.artists))).click()
+        shot("12_artists")
+        val name = "Mix $run"
+        find(By.text(text(R.string.playlists))).click()
+        tapIcon(R.string.new_playlist)
+        find(By.clazz("android.widget.EditText")).text = name
+        tap(R.string.create)
+        eventually("playlist created") { app.user.playlists.value.any { it.name == name } }
+        val id = app.user.playlists.value.first { it.name == name }.id
+        val ids = songs().take(4).map { it.id }
+        runBlocking { app.user.addToPlaylist(id, ids); app.user.reorderPlaylist(id, ids.reversed()) }
+        eventually("playlist order") { app.user.playlists.value.first { it.id == id }.songs.map { it.id } == ids.reversed() }
+        shot("13_playlists", 1500)
+        find(By.text(name)).click()
+        find(By.text(text(R.string.shuffle)))
+        shot("14_playlist")
+        find(By.desc(text(R.string.more_options))).click()
+        find(By.text(text(R.string.play_next)))
+        shot("15_song_menu")
+        device.pressBack()
+        Thread.sleep(500)
+        runBlocking { app.user.deletePlaylist(id) }
+    }
+
+    @Test
+    fun d_search() {
+        launch()
+        tap(R.string.search)
+        val field = find(By.clazz("android.widget.EditText"))
+        field.click()
+        // Typed without hamza or taa marbuta on purpose.
+        field.text = "رساله"
+        find(By.text("رسالة في زجاجة"))
+        shot("16_search")
+        field.text = "zzzz"
+        find(By.textContains("zzzz"))
+        shot("17_search_empty", 1200)
+    }
+
+    @Test
+    fun e_settingsAndEqualizer() {
+        launch()
+        play(songs())
+        eventually("playing") { player.isPlaying }
+        tapIcon(R.string.settings)
+        find(By.text(text(R.string.theme)))
+        shot("18_settings")
+        device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, 0.7f)
+        tap(R.string.equalizer)
+        eventually("equalizer ready") { app.equalizer.info.value != null }
+        onMain { app.equalizer.selectPreset(3) }
+        eventually("preset chosen") { app.equalizer.settings.value.enabled && app.equalizer.settings.value.preset == 3 }
+        shot("19_equalizer", 1500)
+        onMain { app.equalizer.update { it.copy(enabled = false, preset = -1, bands = emptyList()) } }
+    }
+
+    @Test
+    fun f_keepsPlayingInBackground() {
+        launch()
+        play(songs())
+        eventually("playing") { player.isPlaying }
+        device.pressHome()
+        Thread.sleep(3000)
+        assertTrue("stopped in the background", onMain { player.isPlaying })
+        device.openNotification()
+        shot("20_notification", 2000)
+        device.pressBack()
+        launch()
+        eventually("still playing") { player.isPlaying }
+    }
+
+    @Test
+    fun g_video() {
+        launch()
+        tap(R.string.videos)
+        shot("21_videos", 2500)
+        val videos = runBlocking { app.media.awaitLibrary() }.videos
+        assertEquals(3, videos.size)
+        find(By.textContains("Aurora")).click()
+        // Music hands over to the video.
+        eventually("music paused") { !player.isPlaying }
+        Thread.sleep(2500)
+        showVideoControls()
+        shot("22_video", 600)
+        showVideoControls()
+        tapIcon(R.string.subtitles)
+        shot("23_video_subtitles")
+        device.pressBack()
+        Thread.sleep(600)
+        // Double tap on the right side skips ahead.
+        val x = device.displayWidth * 9 / 10
+        val y = device.displayHeight / 3
+        device.executeShellCommand("input tap $x $y & input tap $x $y")
+        showVideoControls()
+        tapIcon(R.string.rotate)
+        showVideoControls()
+        shot("24_video_rotated", 900)
+        Thread.sleep(3000)
+        device.pressHome()
+        shot("25_pip", 2000)
+        device.executeShellCommand("am force-stop com.android.settings")
+        launch()
+        eventually("progress saved", 5000) { app.user.videosInProgress.value.isNotEmpty() }
+        shot("26_home_continue", 1500)
+    }
+
+    private fun showVideoControls() {
+        repeat(5) {
+            if (device.findObject(By.desc(text(R.string.lock_controls))) != null) return
+            device.click(device.displayWidth / 2, device.displayHeight / 4)
+            Thread.sleep(500)
+        }
+        find(By.desc(text(R.string.lock_controls)))
+    }
+}
