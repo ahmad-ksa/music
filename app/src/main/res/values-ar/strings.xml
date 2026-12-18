@@ -221,6 +221,25 @@
     <string name="video_options">خيارات الفيديو</string>
     <string name="delete_question">حذف نهائي؟</string>
     <string name="delete_body">سيُحذف «%1$s» (%2$s) من جوالك ولن يذهب إلى سلة المهملات. لا يمكن التراجع.</string>
+    <string name="update_title">يوجد تحديث جديد</string>
+    <string name="update_version">الإصدار %1$s بحجم %2$s</string>
+    <string name="update_now">تحديث الآن</string>
+    <string name="update_later">لاحقاً</string>
+    <string name="update_downloading">جارٍ تنزيل التحديث</string>
+    <string name="update_installing">جارٍ التثبيت. سيُغلق نغم للحظات.</string>
+    <string name="update_permission_title">إذن واحد قبل التثبيت</string>
+    <string name="update_permission_body">يطلب أندرويد موافقتك ليثبّت نغم تحديثاته. فعّل «السماح من هذا المصدر» ثم ارجع. هذه الخطوة لمرة واحدة فقط.</string>
+    <string name="update_failed_title">لم يكتمل التحديث</string>
+    <string name="update_failed_network">تأكد من اتصالك بالإنترنت ثم حاول مجدداً</string>
+    <string name="update_failed_file">الملف المنزّل غير سليم فلم يُثبّت. حاول مجدداً.</string>
+    <string name="update_failed_space">لا توجد مساحة كافية على جوالك</string>
+    <string name="update_failed_install">لم يثبّت أندرويد التحديث. حاول مجدداً.</string>
+    <string name="update_check">البحث عن تحديثات</string>
+    <string name="update_checking">جارٍ البحث…</string>
+    <string name="update_none">لديك أحدث إصدار</string>
+    <string name="update_done">تم تحديث نغم</string>
+    <string name="update_done_body">اضغط لفتح الإصدار %1$s</string>
+    <string name="update_channel">تحديثات التطبيق</string>
     <plurals name="song_count">
         <item quantity="zero" tools:ignore="ImpliedQuantity">لا أغانٍ</item>
         <item quantity="one" tools:ignore="ImpliedQuantity">أغنية واحدة</item>

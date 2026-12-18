@@ -36,6 +36,13 @@ adb shell wm size 1080x2340
 # Large text.
 adb shell settings put system font_scale 1.5; run large_text "$T#a_homeAndPlayback"; adb shell settings put system font_scale 1.0
 for r in en_light ar_dark tablet landscape large_text; do adb pull /sdcard/Android/data/$PKG/files/shots/$r $OUT/$r; done
+# The app updates itself: serve a newer build and go through the dialogs.
+adb shell cmd uimode night yes; adb shell cmd locale set-app-locales $PKG --locales ar-SA
+python3 ci/make_manifest.py update/new.apk http://10.0.2.2:8123/new.apk 1000001 1.0.1000001 update/update.json
+(cd update && python3 -m http.server 8123 >/dev/null 2>&1) & SERVER=$!
+adb shell am force-stop $PKG
+timeout 300 python3 ci/update_test.py $PKG $OUT 1000001 2>&1 | tee $OUT/result_update.txt
+kill $SERVER
 # The minified release build, signed with a throw-away key only for this check.
 REL=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
 keytool -genkeypair -keystore /tmp/t.jks -storepass tttttt -keypass tttttt -alias t -keyalg RSA -dname CN=t
@@ -52,4 +59,5 @@ adb logcat -d > /tmp/log.txt
 grep -E "FATAL EXCEPTION|E AndroidRuntime|ANR in" -A25 /tmp/log.txt | head -400 > $OUT/crashes.txt
 grep -E " E .*(ahmadksa|Nagham)|ExoPlayer|MediaSession|Equalizer" /tmp/log.txt | head -200 > $OUT/app_log.txt
 for f in $(find $OUT -name '*.png'); do convert $f -resize 50% -quality 82 ${f%.png}.jpg && rm $f; done
+grep -q "UPDATE OK" $OUT/result_update.txt || exit 1
 ! grep -lE "FAILURES|Process crashed|INSTRUMENTATION_FAILED" $OUT/result_*.txt

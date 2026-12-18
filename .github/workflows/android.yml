@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -45,6 +45,14 @@ jobs:
           name: build
           path: out
           retention-days: 14
+      - name: Review branch ci-output
+        if: always() && github.event_name == 'push'
+        run: |
+          cd out && git init -q -b ci-output
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          echo "${{ github.sha }}" > commit.txt
+          git add -A && git commit -qm "Review ci-output"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-output
 
   device:
     runs-on: ubuntu-latest
@@ -65,7 +73,11 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg imagemagick
           pip install -q mutagen pillow
           python3 ci/make_media.py media
-      - run: ./gradlew assembleDebug assembleDebugAndroidTest assembleRelease
+      - name: Build the app, its tests and a newer version to update to
+        run: |
+          VERSION_CODE=1000001 ./gradlew assembleDebug
+          mkdir -p update && cp app/build/outputs/apk/debug/app-debug.apk update/new.apk
+          ./gradlew assembleDebug assembleDebugAndroidTest assembleRelease
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -82,3 +94,42 @@ jobs:
           name: screens
           path: screens
           retention-days: 14
+      - name: Review branch ci-screens
+        if: always() && github.event_name == 'push'
+        run: |
+          cd screens && git init -q -b ci-screens
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          echo "${{ github.sha }}" > commit.txt
+          git add -A && git commit -qm "Review ci-screens"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-screens
+
+  # Every push to main becomes an update on users' phones, but only after all tests passed and only when
+  # the signing password is available.
+  publish:
+    needs: [build, device]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: build
+          path: out
+      - name: Publish the signed build
+        run: |
+          if [ ! -f out/app-release.apk ]; then
+            echo "No signing password, nothing to publish."
+            exit 0
+          fi
+          REPO="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git clone -q --depth 1 -b download "$REPO" download
+          cp out/app-release.apk download/Nagham.apk
+          python3 ci/make_manifest.py out/app-release.apk \
+            "https://github.com/${{ github.repository }}/raw/download/Nagham.apk" \
+            "${{ github.run_number }}" "1.0.${{ github.run_number }}" download/update.json
+          cd download
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Nagham 1.0.${{ github.run_number }}" && git push -q

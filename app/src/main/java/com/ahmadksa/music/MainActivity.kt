@@ -1,5 +1,6 @@
 package com.ahmadksa.music
 
+import com.ahmadksa.music.ui.UpdateDialog
 import android.app.SearchManager
 import android.content.Intent
 import android.net.Uri
@@ -49,7 +50,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = container
         lifecycleScope.launch { app.settings.settings.collect { settings = it } }
-        if (savedInstanceState == null) handle(intent)
+        if (savedInstanceState == null) {
+            handle(intent)
+            app.updater.check()
+        }
 
         setContent {
             val current = settings ?: return@setContent
@@ -67,6 +71,7 @@ class MainActivity : ComponentActivity() {
             }
             var allowed by remember { mutableStateOf(app.media.canReadAudio()) }
             LifecycleResumeEffect(Unit) {
+                app.updater.onResume()
                 // The user may have changed the permission in the system settings.
                 val now = app.media.canReadAudio()
                 if (now != allowed) {
@@ -78,6 +83,7 @@ class MainActivity : ComponentActivity() {
             val deleter = rememberDeleter(app)
             NaghamTheme(current, seed) {
                 ProvideHaptics(current.haptics) {
+                    UpdateDialog(app.updater)
                     if (allowed) {
                         LaunchedEffect(Unit) { app.player.connect() }
                         AppRoot(

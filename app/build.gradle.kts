@@ -46,8 +46,13 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            buildConfigField("String", "UPDATE_URL", "\"http://10.0.2.2:8123/update.json\"")
         }
         release {
+            buildConfigField(
+                "String", "UPDATE_URL",
+                "\"https://raw.githubusercontent.com/ahmad-ksa/music/download/update.json\"",
+            )
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

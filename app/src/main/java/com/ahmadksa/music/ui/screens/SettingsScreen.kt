@@ -1,5 +1,6 @@
 package com.ahmadksa.music.ui.screens
 
+import com.ahmadksa.music.update.UpdateState
 import com.ahmadksa.music.data.BackgroundPlayback
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -143,6 +144,9 @@ fun SettingsScreen() {
     val state = LocalAppState.current
     val context = LocalContext.current
     val settings by state.app.settings.settings.collectAsStateWithLifecycle(AppSettings())
+    val update by state.app.updater.state.collectAsStateWithLifecycle()
+    val latest = stringResource(R.string.update_none)
+    val offline = stringResource(R.string.update_failed_network)
     var showLicense by rememberSaveable { mutableStateOf(false) }
     fun update(transform: (AppSettings) -> AppSettings) {
         state.app.scope.launch { state.app.settings.updateSettings(transform) }
@@ -264,6 +268,15 @@ fun SettingsScreen() {
                             shapes = ListItemDefaults.segmentedShapes(i, n),
                             supportingContent = { Text(stringResource(R.string.version, BuildConfig.VERSION_NAME)) },
                         ) { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.bodyLargeEmphasized) }
+                    }
+                    row { i, n ->
+                        val checking = update is UpdateState.Checking
+                        LinkRow(
+                            i, n, stringResource(R.string.update_check),
+                            if (checking) stringResource(R.string.update_checking) else null,
+                        ) {
+                            state.app.updater.check { upToDate -> state.message(if (upToDate) latest else offline) }
+                        }
                     }
                     row { i, n ->
                         LinkRow(i, n, stringResource(R.string.licenses), stringResource(R.string.licenses_body)) { showLicense = true }

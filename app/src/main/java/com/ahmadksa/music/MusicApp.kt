@@ -1,5 +1,6 @@
 package com.ahmadksa.music
 
+import com.ahmadksa.music.update.Updater
 import android.app.Application
 import android.content.Context
 import coil3.ImageLoader
@@ -33,6 +34,7 @@ class AppContainer(context: Context) {
     val sleepTimer = SleepTimer(scope)
     val lyrics = LyricsRepository(context, user)
     val player = PlayerConnection(context, this)
+    val updater = Updater(context, this)
 }
 
 class MusicApp : Application(), SingletonImageLoader.Factory {
