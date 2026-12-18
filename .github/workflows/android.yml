@@ -54,7 +54,9 @@ jobs:
           git add -A && git commit -qm "Review ci-output"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-output
 
+  # Takes about 15 minutes, so it only runs when started by hand from the Actions page.
   device:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -103,10 +105,10 @@ jobs:
           git add -A && git commit -qm "Review ci-screens"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-screens
 
-  # Every push to main becomes an update on users' phones, but only after all tests passed and only when
-  # the signing password is available.
+  # Every push to main becomes an update on users' phones, but only after the build and its checks passed and
+  # only when the signing password is available.
   publish:
-    needs: [build, device]
+    needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

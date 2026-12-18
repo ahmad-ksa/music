@@ -123,7 +123,7 @@ class PlayerWidget : GlanceAppWidget() {
         val context = LocalContext.current
         val open = actionStartActivity(
             Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_OPEN_PLAYER)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         )
         val root = GlanceModifier.fillMaxSize().appWidgetBackground().cornerRadius(28.dp)
             .background(GlanceTheme.colors.primaryContainer).clickable(open)

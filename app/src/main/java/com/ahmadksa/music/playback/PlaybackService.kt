@@ -71,6 +71,8 @@ class PlaybackService : MediaLibraryService() {
     override fun onCreate() {
         super.onCreate()
         app = container
+        // Lets go of the notification as soon as playback pauses, so it can be swiped away.
+        setForegroundServiceTimeoutMs(0)
         player = ExoPlayer.Builder(this)
             .setAudioAttributes(
                 AudioAttributes.Builder()
@@ -98,7 +100,7 @@ class PlaybackService : MediaLibraryService() {
                     0,
                     Intent(this, MainActivity::class.java)
                         .setAction(MainActivity.ACTION_OPEN_PLAYER)
-                        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 ),
             )
@@ -175,11 +177,10 @@ class PlaybackService : MediaLibraryService() {
             .setDisplayName(getString(if (favorite) R.string.remove_favorite else R.string.add_favorite))
             .setSessionCommand(FAVORITE_COMMAND)
             .build(),
-        CommandButton.Builder(
-            if (player.shuffleModeEnabled) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF,
-        )
-            .setDisplayName(getString(R.string.shuffle))
-            .setSessionCommand(SHUFFLE_COMMAND)
+        CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+            .setCustomIconResId(R.drawable.ic_close)
+            .setDisplayName(getString(R.string.close_player))
+            .setSessionCommand(CLOSE_COMMAND)
             .build(),
     )
 
@@ -331,6 +332,7 @@ class PlaybackService : MediaLibraryService() {
                 MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
                     .add(FAVORITE_COMMAND)
                     .add(SHUFFLE_COMMAND)
+                    .add(CLOSE_COMMAND)
                     .build(),
             )
             .build()
@@ -344,6 +346,8 @@ class PlaybackService : MediaLibraryService() {
             when (customCommand.customAction) {
                 FAVORITE_COMMAND.customAction ->
                     player.currentMediaItem?.songId?.let { id -> scope.launch { app.user.toggleFavorite(id) } }
+                // Posted, so the reply still reaches the system before the session ends.
+                CLOSE_COMMAND.customAction -> scope.launch { delay(50); app.player.dismiss() }
                 SHUFFLE_COMMAND.customAction -> player.shuffleModeEnabled = !player.shuffleModeEnabled
                 else -> return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
             }
@@ -545,6 +549,7 @@ class PlaybackService : MediaLibraryService() {
     companion object {
         private val FAVORITE_COMMAND = SessionCommand("com.ahmadksa.music.FAVORITE", Bundle.EMPTY)
         private val SHUFFLE_COMMAND = SessionCommand("com.ahmadksa.music.SHUFFLE", Bundle.EMPTY)
+        private val CLOSE_COMMAND = SessionCommand("com.ahmadksa.music.CLOSE", Bundle.EMPTY)
         private const val ROOT = "root"
         private const val LAST_PLAYED = "last_played"
         private const val RECENT = "recent"

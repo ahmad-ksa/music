@@ -184,34 +184,34 @@ fun PlayerSheet(
             )
         }
         // Pushing the closed bar sideways throws it away and ends playback.
-        val dismiss = remember { Animatable(0f) }
-        val dismissScope = rememberCoroutineScope()
         val haptics = LocalHapticFeedback.current
+        val swipeScope = rememberCoroutineScope()
         val barSpring = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+        val swipe = remember { SwipeAway(swipeScope, barSpring) }
         val barWidth = with(density) { screen.width.toPx() }
+        val fling = with(density) { 400.dp.toPx() }
         val closeLabel = stringResource(R.string.close_player)
         val closed = !docked && t < 0.02f
-        val throwAway = if (!closed) {
+        val throwAway = if (docked) {
             Modifier
         } else {
             Modifier
                 .draggable(
-                    rememberDraggableState { delta -> dismissScope.launch { dismiss.snapTo(dismiss.value + delta) } },
+                    rememberDraggableState(swipe::drag),
                     Orientation.Horizontal,
+                    enabled = closed,
+                    onDragStarted = { swipe.grab() },
                     onDragStopped = { velocity ->
-                        val far = abs(dismiss.value) > barWidth * 0.3f
-                        val flung = abs(velocity) > barWidth * 1.5f && velocity * dismiss.value > 0
-                        if (far || flung) {
+                        swipe.release(velocity, barWidth, fling) {
                             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                            dismiss.animateTo(if (dismiss.value > 0) barWidth else -barWidth, tween(180))
                             appState.player.dismiss()
-                        } else {
-                            dismiss.animateTo(0f, barSpring, velocity)
                         }
                     },
                 )
                 .semantics {
-                    customActions = listOf(CustomAccessibilityAction(closeLabel) { appState.player.dismiss(); true })
+                    if (closed) {
+                        customActions = listOf(CustomAccessibilityAction(closeLabel) { appState.player.dismiss(); true })
+                    }
                 }
         }
         Surface(
@@ -222,8 +222,8 @@ fun PlayerSheet(
             modifier = Modifier
                 .offset { IntOffset(start.roundToPx(), top.roundToPx()) }
                 .graphicsLayer {
-                    translationX = dismiss.value
-                    alpha = 1f - (abs(dismiss.value) / barWidth).coerceIn(0f, 1f) * 0.8f
+                    translationX = swipe.offset
+                    alpha = 1f - (abs(swipe.offset) / barWidth).coerceIn(0f, 1f) * 0.8f
                 }
                 .size(width, height)
                 .then(drag)

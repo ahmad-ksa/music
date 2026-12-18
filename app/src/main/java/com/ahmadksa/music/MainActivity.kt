@@ -1,5 +1,6 @@
 package com.ahmadksa.music
 
+import com.ahmadksa.music.video.VideoPlayerActivity
 import com.ahmadksa.music.ui.UpdateDialog
 import android.app.SearchManager
 import android.content.Intent
@@ -123,7 +124,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        if (isFinishing) container.player.disconnect()
+        if (isFinishing) {
+            // Closing the app, from the back button or the recent apps screen, closes everything in it.
+            if (settings?.background != BackgroundPlayback.ALWAYS) {
+                VideoPlayerActivity.closeOpen()
+                container.player.shutDown()
+            }
+            container.player.disconnect()
+        }
     }
 
     private fun handle(intent: Intent) {

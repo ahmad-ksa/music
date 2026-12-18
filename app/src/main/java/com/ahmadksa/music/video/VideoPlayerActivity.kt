@@ -1,5 +1,6 @@
 package com.ahmadksa.music.video
 
+import java.lang.ref.WeakReference
 import android.app.PendingIntent
 import android.app.PictureInPictureParams
 import android.app.RemoteAction
@@ -67,6 +68,9 @@ class VideoPlayerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A new video replaces one that still plays in a floating window.
+        if (current?.get() !== this) closeOpen()
+        current = WeakReference(this)
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         ContextCompat.registerReceiver(
@@ -137,6 +141,7 @@ class VideoPlayerActivity : ComponentActivity() {
     override fun onDestroy() {
         unregisterReceiver(pipReceiver)
         model.player.removeListener(pipListener)
+        if (current?.get() === this) current = null
         super.onDestroy()
     }
 
@@ -204,6 +209,14 @@ class VideoPlayerActivity : ComponentActivity() {
     }
 
     companion object {
+        private var current: WeakReference<VideoPlayerActivity>? = null
+
+        /** Ends the open video, its floating window included. */
+        fun closeOpen() {
+            current?.get()?.takeIf { !it.isFinishing }?.finish()
+            current = null
+        }
+
         private const val EXTRA_ID = "id"
         private const val EXTRA_TITLE = "title"
         private const val ACTION_PIP_TOGGLE = "com.ahmadksa.music.PIP_TOGGLE"

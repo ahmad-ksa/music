@@ -1,8 +1,14 @@
 {
   "ar": [
-    "التطبيق يخبرك بالتحديثات الجديدة ويثبّتها من داخله"
+    "التطبيق يخبرك بالتحديثات ويثبّتها من داخله",
+    "سحب المشغل لإغلاقه صار سريعاً ولا يعلق",
+    "إغلاق التطبيق يغلق الفيديو وكل شيء معه",
+    "زر إغلاق في بطاقة التشغيل بالأعلى"
   ],
   "en": [
-    "Nagham tells you about new versions and installs them itself"
+    "Nagham tells you about updates and installs them itself",
+    "Swiping the player away is quick and never gets stuck",
+    "Closing the app closes the video and everything else",
+    "A close button on the media card"
   ]
 }
