@@ -16,14 +16,20 @@
 ./gradlew assembleRelease
 ```
 
+## التحميل
+
+[تحميل أحدث نسخة](https://github.com/ahmad-ksa/music/raw/download/Nagham.apk)
+
 ## التوقيع والتحديثات
 
-مفتاح التوقيع محفوظ مشفراً في `signing/release.keystore`. كلمة مروره **لا تُحفظ في المستودع**.
+مفتاح التوقيع محفوظ في `signing/release.keystore` ومقفل بكلمة مرور. كل نسخة موقّعة به تنزل كتحديث فوق السابقة.
 
-لتوقيع كل نسخة تلقائياً، أضف كلمة المرور مرة واحدة في GitHub:
-Settings ← Secrets and variables ← Actions ← New repository secret، بالاسم `KEYSTORE_PASSWORD`.
+كلمة المرور لا تُحفظ في المستودع ما دام عاماً. لتوقيع النسخ تلقائياً، اختر طريقة واحدة:
 
-بعدها، كل رفع إلى `main` ينشر نسخة موقّعة في صفحة Releases، وتنزل فوق النسخة السابقة كتحديث.
+- **والمستودع عام:** Settings ← Secrets and variables ← Actions ← New repository secret، بالاسم `KEYSTORE_PASSWORD`.
+- **بعد جعله خاصاً:** ضع كلمة المرور في ملف `signing/keystore.password`.
+
+تجد النسخة الموقّعة في صفحة Actions، داخل ملف `build` لكل عملية بناء.
 
 ## البنية
 
