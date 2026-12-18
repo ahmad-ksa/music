@@ -1,5 +1,6 @@
 package com.ahmadksa.music.ui.screens
 
+import com.ahmadksa.music.ui.isolated
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -38,7 +39,7 @@ fun Page(
     Scaffold(
         topBar = {
             LargeFlexibleTopAppBar(
-                title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                title = { Text(title.isolated(), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                 subtitle = subtitle?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
                 navigationIcon = { if (showBack) BackButton(navigator::back) },
                 actions = actions,

@@ -1,5 +1,8 @@
 package com.ahmadksa.music.ui.screens
 
+import com.ahmadksa.music.ui.leftToRight
+import com.ahmadksa.music.ui.joinDetails
+import com.ahmadksa.music.ui.isolated
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -236,7 +239,7 @@ private fun Playlists(padding: PaddingValues) {
                         Modifier.size(56.dp), MaterialShapes.Cookie9Sided.toShape(), MaterialTheme.colorScheme.tertiaryContainer,
                     ) { Icon(Icons.Rounded.Favorite, null, Modifier.padding(16.dp)) }
                 },
-                supportingContent = { Text(pluralStringResource(R.plurals.song_count, favorites.size, favorites.size)) },
+                supportingContent = { Text(pluralStringResource(R.plurals.song_count, favorites.size, favorites.size.toString())) },
                 modifier = Modifier.padding(horizontal = 12.dp),
             ) { Text(stringResource(R.string.favorites), style = MaterialTheme.typography.bodyLargeEmphasized) }
         }
@@ -247,10 +250,10 @@ private fun Playlists(padding: PaddingValues) {
                 verticalAlignment = Alignment.CenterVertically,
                 leadingContent = { SongArtwork(playlist.songs.firstOrNull(), Modifier.size(56.dp), MaterialTheme.shapes.large) },
                 supportingContent = {
-                    Text(pluralStringResource(R.plurals.song_count, playlist.songs.size, playlist.songs.size))
+                    Text(pluralStringResource(R.plurals.song_count, playlist.songs.size, playlist.songs.size.toString()))
                 },
                 modifier = Modifier.padding(horizontal = 12.dp).animateItem(),
-            ) { Text(playlist.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            ) { Text(playlist.name.isolated(), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
         if (playlists.isEmpty()) {
             item(key = "empty") {
@@ -287,14 +290,14 @@ fun AlbumCard(album: Album, modifier: Modifier = Modifier, onClick: () -> Unit) 
     Column(modifier.clip(MaterialTheme.shapes.extraLarge).clickable(onClick = onClick)) {
         SongArtwork(album.songs.firstOrNull(), Modifier.fillMaxWidth().aspectRatio(1f), MaterialTheme.shapes.extraLarge)
         Text(
-            album.title,
+            album.title.isolated(),
             style = MaterialTheme.typography.titleMediumEmphasized,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp),
         )
         Text(
-            album.artist,
+            album.artist.isolated(),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -329,7 +332,7 @@ private fun Artists(artists: List<Artist>, padding: PaddingValues) {
                     shapes[Math.floorMod(artist.id, shapes.size.toLong()).toInt()],
                 )
                 Text(
-                    artist.name,
+                    artist.name.isolated(),
                     style = MaterialTheme.typography.titleSmallEmphasized,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
@@ -337,7 +340,7 @@ private fun Artists(artists: List<Artist>, padding: PaddingValues) {
                     modifier = Modifier.padding(top = 8.dp),
                 )
                 Text(
-                    pluralStringResource(R.plurals.song_count, artist.songs.size, artist.songs.size),
+                    pluralStringResource(R.plurals.song_count, artist.songs.size, artist.songs.size.toString()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -360,10 +363,10 @@ private fun Folders(folders: List<Folder>, padding: PaddingValues) {
                 shapes = ListItemDefaults.segmentedShapes(i, folders.size),
                 leadingContent = { Icon(Icons.Rounded.Folder, null, tint = MaterialTheme.colorScheme.primary) },
                 supportingContent = {
-                    Text(pluralStringResource(R.plurals.song_count, folder.songs.size, folder.songs.size) + " · " + folder.path, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(joinDetails(listOf(pluralStringResource(R.plurals.song_count, folder.songs.size, folder.songs.size.toString()), folder.path.leftToRight())), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
                 modifier = Modifier.padding(horizontal = 12.dp),
-            ) { Text(folder.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            ) { Text(folder.name.isolated(), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
 }

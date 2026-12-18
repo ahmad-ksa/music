@@ -217,7 +217,7 @@ fun SettingsScreen() {
                     }
                     row { i, n ->
                         SliderRow(
-                            i, n, R.string.seek_step, pluralStringResource(R.plurals.seconds_value, settings.seekStepSec, settings.seekStepSec),
+                            i, n, R.string.seek_step, pluralStringResource(R.plurals.seconds_value, settings.seekStepSec, settings.seekStepSec.toString()),
                             settings.seekStepSec, 5f..30f, 5,
                         ) { v -> update { it.copy(seekStepSec = v) } }
                     }
@@ -227,7 +227,7 @@ fun SettingsScreen() {
                         SliderRow(
                             i, n, R.string.min_duration,
                             if (settings.minDurationSec == 0) stringResource(R.string.min_duration_off)
-                            else pluralStringResource(R.plurals.min_duration_value, settings.minDurationSec, settings.minDurationSec),
+                            else pluralStringResource(R.plurals.min_duration_value, settings.minDurationSec, settings.minDurationSec.toString()),
                             settings.minDurationSec, 0f..60f, 5,
                         ) { v -> update { it.copy(minDurationSec = v) } }
                     }

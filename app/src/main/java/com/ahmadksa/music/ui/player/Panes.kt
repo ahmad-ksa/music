@@ -1,5 +1,7 @@
 package com.ahmadksa.music.ui.player
 
+import com.ahmadksa.music.ui.isRightToLeft
+import com.ahmadksa.music.ui.isolated
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
@@ -61,7 +63,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -69,7 +70,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ahmadksa.music.R
@@ -191,6 +191,7 @@ fun LyricsPane(song: Song?, state: PlayerState) {
 @Composable
 private fun LyricsList(lyrics: Lyrics, state: PlayerState) {
     val player = LocalAppState.current.player
+    val songRtl = remember(lyrics) { lyrics.lines.count { it.text.isRightToLeft() } * 2 > lyrics.lines.count { it.text.isNotBlank() } }
     val listState = rememberLazyListState()
     val dragged by listState.interactionSource.collectIsDraggedAsState()
     var current by remember(lyrics) { mutableIntStateOf(lyrics.lineAt(player.positionMs)) }
@@ -230,12 +231,14 @@ private fun LyricsList(lyrics: Lyrics, state: PlayerState) {
             val scale by animateFloatAsState(
                 if (active && lyrics.synced) 1f else 0.92f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "scale",
             )
-            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            // Lines follow the language of the song, not the language of the app.
+            val rtl = songRtl
             Text(
-                line.text.ifEmpty { "♪" },
+                line.text.ifEmpty { "♪" }.isolated(),
                 style = if (lyrics.synced) MaterialTheme.typography.headlineSmallEmphasized
                 else MaterialTheme.typography.titleMedium,
                 color = color,
+                textAlign = if (rtl) TextAlign.Right else TextAlign.Left,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.medium)
@@ -357,14 +360,14 @@ fun QueuePane(state: PlayerState) {
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(
-                                        item.title,
+                                        item.title.isolated(),
                                         style = if (isCurrent) MaterialTheme.typography.bodyLargeEmphasized
                                         else MaterialTheme.typography.bodyLarge,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
-                                        item.artist,
+                                        item.artist.isolated(),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,

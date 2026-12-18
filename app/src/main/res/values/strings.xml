@@ -205,35 +205,35 @@
     <string name="artwork">Cover art</string>
     <string name="shortcut_shuffle">Shuffle all songs</string>
     <plurals name="song_count">
-        <item quantity="one">%d song</item>
-        <item quantity="other">%d songs</item>
+        <item quantity="one">%s song</item>
+        <item quantity="other">%s songs</item>
     </plurals>
     <plurals name="album_count">
-        <item quantity="one">%d album</item>
-        <item quantity="other">%d albums</item>
+        <item quantity="one">%s album</item>
+        <item quantity="other">%s albums</item>
     </plurals>
     <plurals name="video_count">
-        <item quantity="one">%d video</item>
-        <item quantity="other">%d videos</item>
+        <item quantity="one">%s video</item>
+        <item quantity="other">%s videos</item>
     </plurals>
     <plurals name="minutes">
-        <item quantity="one">%d minute</item>
-        <item quantity="other">%d minutes</item>
+        <item quantity="one">%s minute</item>
+        <item quantity="other">%s minutes</item>
     </plurals>
     <plurals name="seconds_value">
-        <item quantity="one">%d second</item>
-        <item quantity="other">%d seconds</item>
+        <item quantity="one">%s second</item>
+        <item quantity="other">%s seconds</item>
     </plurals>
     <plurals name="min_duration_value">
-        <item quantity="one">Shorter than %d second</item>
-        <item quantity="other">Shorter than %d seconds</item>
+        <item quantity="one">Shorter than %s second</item>
+        <item quantity="other">Shorter than %s seconds</item>
     </plurals>
     <plurals name="rewind_seconds">
-        <item quantity="one">Back %d second</item>
-        <item quantity="other">Back %d seconds</item>
+        <item quantity="one">Back %s second</item>
+        <item quantity="other">Back %s seconds</item>
     </plurals>
     <plurals name="forward_seconds">
-        <item quantity="one">Forward %d second</item>
-        <item quantity="other">Forward %d seconds</item>
+        <item quantity="one">Forward %s second</item>
+        <item quantity="other">Forward %s seconds</item>
     </plurals>
 </resources>

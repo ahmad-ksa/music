@@ -159,7 +159,7 @@ class WalkthroughTest {
         tapIcon(R.string.repeat_off)
         eventually("repeat all") { player.repeatMode == Player.REPEAT_MODE_ALL }
         tapIcon(R.string.playback_speed)
-        find(By.text("1.5×")).click()
+        find(By.textContains("1.5×")).click()
         eventually("speed") { player.speed == 1.5f }
         shot("07_speed")
         tap(R.string.reset)
@@ -184,8 +184,8 @@ class WalkthroughTest {
         shot("09_songs")
         tap(R.string.albums)
         shot("10_albums")
-        find(By.text("Glass Horizon")).click()
-        find(By.text("Paper Lanterns"))
+        find(By.textContains("Glass Horizon")).click()
+        find(By.textContains("Paper Lanterns"))
         shot("11_album")
         tapIcon(R.string.back)
         find(By.text(text(R.string.artists))).click()
@@ -201,7 +201,7 @@ class WalkthroughTest {
         runBlocking { app.user.addToPlaylist(id, ids); app.user.reorderPlaylist(id, ids.reversed()) }
         eventually("playlist order") { app.user.playlists.value.first { it.id == id }.songs.map { it.id } == ids.reversed() }
         shot("13_playlists", 1500)
-        find(By.text(name)).click()
+        find(By.textContains(name)).click()
         find(By.text(text(R.string.shuffle)))
         shot("14_playlist")
         find(By.desc(text(R.string.more_options))).click()
@@ -220,7 +220,7 @@ class WalkthroughTest {
         field.click()
         // Typed without hamza or taa marbuta on purpose.
         field.text = "رساله"
-        find(By.text("رسالة في زجاجة"))
+        find(By.textContains("رسالة في زجاجة"))
         shot("16_search")
         field.text = "zzzz"
         find(By.textContains("zzzz"))

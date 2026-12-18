@@ -1,9 +1,10 @@
 package com.ahmadksa.music.ui
 
+import com.ahmadksa.music.ui.isolated
+import com.ahmadksa.music.ui.formatMultiplier
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
-import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -98,7 +99,7 @@ fun OverlayHost() {
                 state.app.user.createPlaylist(name, overlay.songs.map { it.id })
                 state.message(
                     if (overlay.songs.isEmpty()) state.context.getString(R.string.playlist_created)
-                    else state.context.getString(R.string.added_to_playlist, name),
+                    else state.context.getString(R.string.added_to_playlist, name.isolated()),
                 )
             }
         }
@@ -107,7 +108,7 @@ fun OverlayHost() {
         }
         is Overlay.DeletePlaylist -> ConfirmDialog(
             stringResource(R.string.delete_playlist_title),
-            stringResource(R.string.delete_playlist_body, overlay.name),
+            stringResource(R.string.delete_playlist_body, overlay.name.isolated()),
             stringResource(R.string.delete),
             close,
         ) {
@@ -197,8 +198,8 @@ private fun SongMenu(song: Song, playlistId: Long?) {
         SongArtwork(song, Modifier.size(64.dp), MaterialTheme.shapes.large)
         Spacer(Modifier.width(16.dp))
         Column {
-            Text(song.title, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(song.artist, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(song.title.isolated(), style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(song.artist.isolated(), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
@@ -234,9 +235,9 @@ private fun PickPlaylist(songs: List<Song>) {
                 shapes = ListItemDefaults.segmentedShapes(i + 1, playlists.size + 1),
                 leadingContent = { SongArtwork(playlist.songs.firstOrNull(), Modifier.size(44.dp), MaterialTheme.shapes.medium) },
                 supportingContent = {
-                    Text(pluralStringResource(R.plurals.song_count, playlist.songs.size, playlist.songs.size))
+                    Text(pluralStringResource(R.plurals.song_count, playlist.songs.size, playlist.songs.size.toString()))
                 },
-            ) { Text(playlist.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            ) { Text(playlist.name.isolated(), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
 }
@@ -256,7 +257,7 @@ private fun SleepTimerSheet(onClose: () -> Unit) {
     when (val running = current) {
         SleepState.Off -> {
             Text(
-                pluralStringResource(R.plurals.minutes, minutes, minutes),
+                pluralStringResource(R.plurals.minutes, minutes, minutes.toString()),
                 style = MaterialTheme.typography.displaySmallEmphasized,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -286,7 +287,7 @@ private fun SleepTimerSheet(onClose: () -> Unit) {
         }
         else -> {
             Text(
-                if (running is SleepState.Running) stringResource(R.string.sleep_remaining, formatDuration(running.remainingMs + 999))
+                if (running is SleepState.Running) stringResource(R.string.sleep_remaining, formatDuration(running.remainingMs + 999).leftToRight())
                 else stringResource(R.string.sleep_end_active),
                 style = MaterialTheme.typography.titleLargeEmphasized.copy(fontFeatureSettings = "tnum"),
             )
@@ -307,10 +308,10 @@ private fun SpeedSheet() {
     val range = remember { 0.5f..2f }
     fun snap(value: Float) = (value * 20).roundToInt() / 20f
     SheetTitle(stringResource(R.string.playback_speed))
-    LabeledValue(stringResource(R.string.speed), "${formatSpeed(state.speed)}×")
+    LabeledValue(stringResource(R.string.speed), formatMultiplier(state.speed))
     ValueSlider(state.speed, { player.setSpeed(snap(it), state.pitch) }, range)
     Spacer(Modifier.height(8.dp))
-    LabeledValue(stringResource(R.string.pitch), "${formatSpeed(state.pitch)}×")
+    LabeledValue(stringResource(R.string.pitch), formatMultiplier(state.pitch))
     ValueSlider(state.pitch, { player.setSpeed(state.speed, snap(it)) }, range)
     Spacer(Modifier.height(16.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -318,7 +319,7 @@ private fun SpeedSheet() {
             FilterChip(
                 selected = state.speed == speed,
                 onClick = { player.setSpeed(speed, state.pitch) },
-                label = { Text("${formatSpeed(speed)}×") },
+                label = { Text(formatMultiplier(speed)) },
                 shapes = FilterChipDefaults.shapes(),
             )
         }
@@ -434,20 +435,19 @@ private fun ConfirmDialog(title: String, body: String, confirm: String, onClose:
 
 @Composable
 private fun DetailsDialog(song: Song, onClose: () -> Unit) {
-    val context = LocalContext.current
     val rows = listOfNotNull(
-        R.string.artist to song.artist,
-        R.string.album to song.album,
+        R.string.artist to song.artist.isolated(),
+        R.string.album to song.album.isolated(),
         (R.string.year to song.year.toString()).takeIf { song.year > 0 },
         R.string.duration to formatDuration(song.durationMs),
-        R.string.size to Formatter.formatShortFileSize(context, song.sizeBytes),
-        R.string.format to song.mimeType,
-        R.string.file_name to song.fileName,
-        R.string.folder to song.folder,
+        R.string.size to formatSize(song.sizeBytes),
+        R.string.format to song.mimeType.leftToRight(),
+        R.string.file_name to song.fileName.leftToRight(),
+        R.string.folder to song.folder.leftToRight(),
     )
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(song.title) },
+        title = { Text(song.title.isolated()) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 rows.forEach { (label, value) ->

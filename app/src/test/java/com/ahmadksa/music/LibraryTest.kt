@@ -11,7 +11,10 @@ import com.ahmadksa.music.data.sortedBy
 import com.ahmadksa.music.playback.Id3Lyrics
 import com.ahmadksa.music.playback.decodeText
 import com.ahmadksa.music.ui.formatDuration
+import com.ahmadksa.music.ui.formatSize
 import com.ahmadksa.music.ui.formatSpeed
+import com.ahmadksa.music.ui.isRightToLeft
+import com.ahmadksa.music.ui.joinDetails
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -93,6 +96,10 @@ class LibraryTest {
         assertEquals("1:01:01", formatDuration(3_661_000))
         assertEquals("1.25", formatSpeed(1.25f))
         assertEquals("1", formatSpeed(1f))
+        assertEquals("\u20666.7 MB\u2069", formatSize(6_727_168))
+        assertEquals("\u2068فيروز\u2069 · \u20682:40\u2069", joinDetails(listOf("فيروز", "2:40")))
+        assertTrue("(1) كل شارع".isRightToLeft())
+        assertFalse("24 Hours".isRightToLeft())
     }
 }
 

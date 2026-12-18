@@ -1,5 +1,6 @@
 package com.ahmadksa.music.ui.player
 
+import com.ahmadksa.music.ui.isolated
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -149,7 +150,6 @@ fun PlayerSheet(
 ) {
     val appState = LocalAppState.current
     val sheet = appState.sheet
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     BoxWithConstraints(modifier.fillMaxSize()) {
         val screen = DpSize(maxWidth, maxHeight)
         val density = LocalDensity.current
@@ -225,7 +225,6 @@ fun PlayerSheet(
                     isPlaying = state.isPlaying,
                     expanded = t * (1f - paneProgress),
                     interactive = t > 0.95f && sheet.pane == PlayerPane.ART,
-                    rtl = rtl,
                     onClick = { if (t < 0.5f) sheet.expand() else sheet.pane = PlayerPane.LYRICS },
                     modifier = Modifier
                         .offset { IntOffset(rect.offset.x.roundToPx(), rect.offset.y.roundToPx()) }
@@ -307,7 +306,6 @@ private fun MovingArtwork(
     isPlaying: Boolean,
     expanded: Float,
     interactive: Boolean,
-    rtl: Boolean,
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
@@ -340,7 +338,7 @@ private fun MovingArtwork(
     val swipe = if (!interactive) {
         Modifier
     } else {
-        Modifier.pointerInput(rtl) {
+        Modifier.pointerInput(Unit) {
             detectHorizontalDragGestures(
                 onDragEnd = {
                     val threshold = size.width * 0.22f
@@ -348,7 +346,8 @@ private fun MovingArtwork(
                     scope.launch {
                         if (abs(value) > threshold && isInteractive) {
                             haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                            val forward = (value < 0) != rtl
+                            // Same side as the buttons: the next song waits on the right in every language.
+                            val forward = value < 0
                             dragX.animateTo(if (value < 0) -size.width * 1.3f else size.width * 1.3f, tween(140))
                             if (forward) appState.player.next() else appState.player.previous()
                             dragX.snapTo(-dragX.value)
@@ -398,14 +397,14 @@ private fun MiniPlayer(state: PlayerState, modifier: Modifier, onOpen: () -> Uni
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                state.nowPlaying?.title.orEmpty(),
+                state.nowPlaying?.title.orEmpty().isolated(),
                 style = MaterialTheme.typography.titleMediumEmphasized,
                 color = color,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                state.nowPlaying?.artist.orEmpty(),
+                state.nowPlaying?.artist.orEmpty().isolated(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = color.copy(alpha = 0.8f),
                 maxLines = 1,
@@ -413,12 +412,14 @@ private fun MiniPlayer(state: PlayerState, modifier: Modifier, onOpen: () -> Uni
             )
         }
         Spacer(Modifier.width(8.dp))
-        PlayButton(state.isPlaying, Modifier.size(52.dp), iconSize = 28.dp, onClick = player::togglePlay)
-        IconButton(
-            onClick = player::next,
-            shapes = IconButtonDefaults.shapes(),
-            colors = IconButtonDefaults.iconButtonColors(contentColor = color),
-        ) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.next)) }
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            PlayButton(state.isPlaying, Modifier.size(52.dp), iconSize = 28.dp, onClick = player::togglePlay)
+            IconButton(
+                onClick = player::next,
+                shapes = IconButtonDefaults.shapes(),
+                colors = IconButtonDefaults.iconButtonColors(contentColor = color),
+            ) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.next)) }
+        }
     }
 }
 
@@ -507,7 +508,7 @@ private fun FullPlayer(state: PlayerState, song: Song?, geometry: Geometry, dock
                 Spacer(Modifier.width(48.dp))
             }
             Text(
-                state.nowPlaying?.album.orEmpty(),
+                state.nowPlaying?.album.orEmpty().isolated(),
                 style = MaterialTheme.typography.labelLargeEmphasized,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -558,14 +559,14 @@ private fun Controls(state: PlayerState, song: Song?, compact: Boolean, modifier
             ) { now ->
                 Column {
                     Text(
-                        now?.title.orEmpty(),
+                        now?.title.orEmpty().isolated(),
                         style = if (compact) MaterialTheme.typography.titleLargeEmphasized
                         else MaterialTheme.typography.headlineMediumEmphasized,
                         maxLines = 1,
                         modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                     )
                     Text(
-                        now?.artist.orEmpty(),
+                        now?.artist.orEmpty().isolated(),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

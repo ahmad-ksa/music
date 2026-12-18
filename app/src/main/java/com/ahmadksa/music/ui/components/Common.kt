@@ -1,5 +1,11 @@
 package com.ahmadksa.music.ui.components
 
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
+import com.ahmadksa.music.ui.joinDetails
+import com.ahmadksa.music.ui.isolated
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -174,7 +180,7 @@ fun SongRow(
         },
         supportingContent = {
             Text(
-                "${song.artist} · ${formatDuration(song.durationMs)}",
+                joinDetails(listOf(song.artist, formatDuration(song.durationMs))),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -187,7 +193,7 @@ fun SongRow(
         modifier = modifier.padding(horizontal = 12.dp),
     ) {
         Text(
-            song.title,
+            song.title.isolated(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = if (isCurrent) MaterialTheme.typography.bodyLargeEmphasized else MaterialTheme.typography.bodyLarge,
@@ -308,4 +314,17 @@ fun ValueSlider(
     LaunchedEffect(value) { if (state.value != value) state.value = value }
     val change by rememberUpdatedState(onValueChange)
     Slider(state = state, onValueChange = { change(it) }, modifier = modifier, enabled = enabled)
+}
+
+/** Watched part of a video. Runs left to right like the seek bar, so both agree in Arabic. */
+@Composable
+fun WatchedBar(fraction: Float, modifier: Modifier = Modifier) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        LinearWavyProgressIndicator(
+            progress = { fraction },
+            color = Color.White,
+            trackColor = Color.White.copy(alpha = 0.35f),
+            modifier = modifier.fillMaxWidth(),
+        )
+    }
 }

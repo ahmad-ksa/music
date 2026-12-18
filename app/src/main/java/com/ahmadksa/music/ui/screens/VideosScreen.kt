@@ -1,5 +1,8 @@
 package com.ahmadksa.music.ui.screens
 
+import com.ahmadksa.music.ui.components.WatchedBar
+import com.ahmadksa.music.ui.joinDetails
+import com.ahmadksa.music.ui.isolated
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -25,7 +28,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,7 +75,7 @@ fun VideosScreen() {
 
     Page(
         title = stringResource(R.string.videos),
-        subtitle = if (videos.isEmpty()) null else pluralStringResource(R.plurals.video_count, videos.size, videos.size),
+        subtitle = if (videos.isEmpty()) null else pluralStringResource(R.plurals.video_count, videos.size, videos.size.toString()),
         showBack = false,
     ) { padding ->
         if (library.loaded && library.videos.isEmpty()) {
@@ -127,7 +129,7 @@ fun VideosScreen() {
                             FilterChip(
                                 selected = folder == path,
                                 onClick = { selected = path },
-                                label = { Text(path.trimEnd('/').substringAfterLast('/').ifEmpty { "/" }) },
+                                label = { Text(path.trimEnd('/').substringAfterLast('/').ifEmpty { "/" }.isolated()) },
                                 shapes = FilterChipDefaults.shapes(),
                             )
                         }
@@ -157,27 +159,24 @@ fun VideoCard(video: Video, progress: Float?, modifier: Modifier = Modifier, onC
                     .padding(horizontal = 8.dp, vertical = 4.dp),
             )
             if (progress != null) {
-                LinearWavyProgressIndicator(
-                    progress = { progress },
-                    color = Color.White,
-                    trackColor = Color.White.copy(alpha = 0.35f),
-                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp),
-                )
+                WatchedBar(progress, Modifier.align(Alignment.BottomCenter).padding(16.dp))
             }
         }
         Text(
-            video.title,
+            video.title.isolated(),
             style = MaterialTheme.typography.titleMediumEmphasized,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp),
         )
         Text(
-            listOfNotNull(
-                video.folder.trimEnd('/').substringAfterLast('/').ifEmpty { null },
-                // Quality is named by the short side, so portrait clips read the same way.
-                minOf(video.width, video.height).takeIf { it > 0 }?.let { "${it}p" },
-            ).joinToString(" · "),
+            joinDetails(
+                listOfNotNull(
+                    video.folder.trimEnd('/').substringAfterLast('/').ifEmpty { null },
+                    // Quality is named by the short side, so portrait clips read the same way.
+                    minOf(video.width, video.height).takeIf { it > 0 }?.let { "${it}p" },
+                ),
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,

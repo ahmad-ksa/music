@@ -1,5 +1,7 @@
 package com.ahmadksa.music.ui.screens
 
+import com.ahmadksa.music.ui.components.WatchedBar
+import com.ahmadksa.music.ui.isolated
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,13 +28,12 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -88,7 +89,7 @@ fun HomeScreen() {
     Page(
         title = stringResource(greeting),
         subtitle = if (library.songs.isEmpty()) null
-        else pluralStringResource(R.plurals.song_count, library.songs.size, library.songs.size),
+        else pluralStringResource(R.plurals.song_count, library.songs.size, library.songs.size.toString()),
         showBack = false,
         actions = {
             FilledTonalIconButton(onClick = { state.open(SettingsKey) }, shapes = IconButtonDefaults.shapes()) {
@@ -207,14 +208,14 @@ private fun HeroCarousel(songs: List<Song>) {
                     .padding(start = 20.dp, end = 20.dp, top = 48.dp, bottom = 18.dp),
             ) {
                 Text(
-                    song.title,
+                    song.title.isolated(),
                     style = MaterialTheme.typography.titleLargeEmphasized,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    song.artist,
+                    song.artist.isolated(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.White.copy(alpha = 0.85f),
                     maxLines = 1,
@@ -238,7 +239,7 @@ private fun SmartTiles() {
             scheme.tertiaryContainer, scheme.onTertiaryContainer, scheme.tertiary, scheme.onTertiary, Modifier.weight(1f),
         ) { state.open(SmartListKey(SmartList.FAVORITES)) }
         SmartTile(
-            Icons.AutoMirrored.Rounded.TrendingUp, R.string.most_played, MaterialShapes.Clover4Leaf.toShape(),
+            Icons.Rounded.Whatshot, R.string.most_played, MaterialShapes.Clover4Leaf.toShape(),
             scheme.secondaryContainer, scheme.onSecondaryContainer, scheme.secondary, scheme.onSecondary, Modifier.weight(1f),
         ) { state.open(SmartListKey(SmartList.MOST_PLAYED)) }
         SmartTile(
@@ -290,15 +291,10 @@ private fun ContinueWatching(videos: List<VideoInProgress>) {
                 ) {
                     Box {
                         VideoThumbnail(item.video, Modifier.fillMaxWidth().aspectRatio(16 / 9f), MaterialTheme.shapes.large)
-                        LinearWavyProgressIndicator(
-                            progress = { item.fraction },
-                            color = Color.White,
-                            trackColor = Color.White.copy(alpha = 0.35f),
-                            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp),
-                        )
+                        WatchedBar(item.fraction, Modifier.align(Alignment.BottomCenter).padding(12.dp))
                     }
                     Text(
-                        item.video.title,
+                        item.video.title.isolated(),
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

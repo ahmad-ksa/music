@@ -1,5 +1,8 @@
 package com.ahmadksa.music.video
 
+import com.ahmadksa.music.ui.leftToRight
+import com.ahmadksa.music.ui.isolated
+import com.ahmadksa.music.ui.formatMultiplier
 import android.media.AudioManager
 import android.graphics.Rect
 import androidx.activity.compose.BackHandler
@@ -118,7 +121,6 @@ import com.ahmadksa.music.ui.components.ValueSlider
 import com.ahmadksa.music.ui.components.fullSheetState
 import com.ahmadksa.music.ui.components.WavySeekBar
 import com.ahmadksa.music.ui.formatDuration
-import com.ahmadksa.music.ui.formatSpeed
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -254,7 +256,7 @@ fun VideoScreen(
             val from = remember { state.resumedAtMs }
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.inverseSurface) {
                 Row(Modifier.padding(start = 20.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.resumed_at, formatDuration(from)), style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.resumed_at, formatDuration(from).leftToRight()), style = MaterialTheme.typography.labelLarge)
                     Spacer(Modifier.width(8.dp))
                     Button(onClick = model::restart, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.restart_video)) }
                 }
@@ -424,16 +426,16 @@ private fun BoxScope.HintBubble(hint: Hint?) {
                 when (val h = shown) {
                     null -> Unit
                     is Hint.Seek -> Text(
-                        "${formatDuration(h.targetMs)}  (${if (h.deltaMs >= 0) "+" else "−"}${formatDuration(abs(h.deltaMs))})",
+                        "${formatDuration(h.targetMs)}  (${if (h.deltaMs >= 0) "+" else "−"}${formatDuration(abs(h.deltaMs))})".leftToRight(),
                         style = style,
                     )
                     is Hint.Volume -> {
                         Icon(Icons.AutoMirrored.Rounded.VolumeUp, stringResource(R.string.volume))
-                        Text("${(h.level * 100).roundToInt()}%", style = style)
+                        Text("${(h.level * 100).roundToInt()}%".leftToRight(), style = style)
                     }
                     is Hint.Brightness -> {
                         Icon(Icons.Rounded.BrightnessMedium, stringResource(R.string.brightness))
-                        Text("${(h.level * 100).roundToInt()}%", style = style)
+                        Text("${(h.level * 100).roundToInt()}%".leftToRight(), style = style)
                     }
                     Hint.Boost -> {
                         Icon(Icons.Rounded.FastForward, null)
@@ -441,7 +443,7 @@ private fun BoxScope.HintBubble(hint: Hint?) {
                     }
                     is Hint.Skip -> {
                         Icon(if (h.forward) Icons.Rounded.FastForward else Icons.Rounded.FastRewind, null)
-                        Text(pluralStringResource(R.plurals.seconds_value, h.totalSec, h.totalSec), style = style)
+                        Text(pluralStringResource(R.plurals.seconds_value, h.totalSec, h.totalSec.toString()), style = style)
                     }
                     is Hint.FitMode -> Text(stringResource(h.fit), style = style)
                 }
@@ -478,7 +480,7 @@ private fun Controls(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BackButton(onBack)
                 Text(
-                    state.title,
+                    state.title.isolated(),
                     style = MaterialTheme.typography.titleLargeEmphasized,
                     color = Color.White,
                     maxLines = 1,
@@ -514,11 +516,11 @@ private fun Controls(
                     horizontalArrangement = Arrangement.spacedBy(28.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BigTool(Icons.Rounded.FastRewind, pluralStringResource(R.plurals.rewind_seconds, seconds, seconds)) {
+                    BigTool(Icons.Rounded.FastRewind, pluralStringResource(R.plurals.rewind_seconds, seconds, seconds.toString())) {
                         onInteract(); model.seekBy(-seekStepMs)
                     }
                     VideoPlayButton(state) { onInteract(); model.togglePlay() }
-                    BigTool(Icons.Rounded.FastForward, pluralStringResource(R.plurals.forward_seconds, seconds, seconds)) {
+                    BigTool(Icons.Rounded.FastForward, pluralStringResource(R.plurals.forward_seconds, seconds, seconds.toString())) {
                         onInteract(); model.seekBy(seekStepMs)
                     }
                 }
@@ -608,7 +610,7 @@ private fun PanelSheet(panel: Panel, model: VideoViewModel, state: VideoUiState,
             when (panel) {
                 Panel.SPEED -> {
                     Text(
-                        "${formatSpeed(state.speed)}×",
+                        formatMultiplier(state.speed),
                         style = MaterialTheme.typography.displaySmallEmphasized,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -620,7 +622,7 @@ private fun PanelSheet(panel: Panel, model: VideoViewModel, state: VideoUiState,
                             FilterChip(
                                 selected = state.speed == speed,
                                 onClick = { model.setSpeed(speed) },
-                                label = { Text("${formatSpeed(speed)}×") },
+                                label = { Text(formatMultiplier(speed)) },
                                 shapes = FilterChipDefaults.shapes(),
                             )
                         }
@@ -657,7 +659,7 @@ private fun TrackList(tracks: List<TrackOption>, allowOff: Boolean, onSelect: (T
             ) {
                 Text(
                     if (option == null) stringResource(R.string.off)
-                    else option.label ?: stringResource(R.string.track_number, i + if (allowOff) 0 else 1),
+                    else option.label?.isolated() ?: stringResource(R.string.track_number, i + if (allowOff) 0 else 1),
                 )
             }
         }

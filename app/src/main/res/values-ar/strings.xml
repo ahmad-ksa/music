@@ -208,64 +208,64 @@
         <item quantity="zero" tools:ignore="ImpliedQuantity">لا أغانٍ</item>
         <item quantity="one" tools:ignore="ImpliedQuantity">أغنية واحدة</item>
         <item quantity="two" tools:ignore="ImpliedQuantity">أغنيتان</item>
-        <item quantity="few">%d أغانٍ</item>
-        <item quantity="many">%d أغنية</item>
-        <item quantity="other">%d أغنية</item>
+        <item quantity="few">%s أغانٍ</item>
+        <item quantity="many">%s أغنية</item>
+        <item quantity="other">%s أغنية</item>
     </plurals>
     <plurals name="album_count">
         <item quantity="zero" tools:ignore="ImpliedQuantity">لا ألبومات</item>
         <item quantity="one" tools:ignore="ImpliedQuantity">ألبوم واحد</item>
         <item quantity="two" tools:ignore="ImpliedQuantity">ألبومان</item>
-        <item quantity="few">%d ألبومات</item>
-        <item quantity="many">%d ألبوماً</item>
-        <item quantity="other">%d ألبوم</item>
+        <item quantity="few">%s ألبومات</item>
+        <item quantity="many">%s ألبوماً</item>
+        <item quantity="other">%s ألبوم</item>
     </plurals>
     <plurals name="video_count">
         <item quantity="zero" tools:ignore="ImpliedQuantity">لا فيديوهات</item>
         <item quantity="one" tools:ignore="ImpliedQuantity">فيديو واحد</item>
         <item quantity="two" tools:ignore="ImpliedQuantity">مقطعا فيديو</item>
-        <item quantity="few">%d فيديوهات</item>
-        <item quantity="many">%d فيديو</item>
-        <item quantity="other">%d فيديو</item>
+        <item quantity="few">%s فيديوهات</item>
+        <item quantity="many">%s فيديو</item>
+        <item quantity="other">%s فيديو</item>
     </plurals>
     <plurals name="minutes">
-        <item quantity="zero">%d دقيقة</item>
+        <item quantity="zero">%s دقيقة</item>
         <item quantity="one" tools:ignore="ImpliedQuantity">دقيقة واحدة</item>
         <item quantity="two" tools:ignore="ImpliedQuantity">دقيقتان</item>
-        <item quantity="few">%d دقائق</item>
-        <item quantity="many">%d دقيقة</item>
-        <item quantity="other">%d دقيقة</item>
+        <item quantity="few">%s دقائق</item>
+        <item quantity="many">%s دقيقة</item>
+        <item quantity="other">%s دقيقة</item>
     </plurals>
     <plurals name="seconds_value">
-        <item quantity="zero">%d ثانية</item>
+        <item quantity="zero">%s ثانية</item>
         <item quantity="one" tools:ignore="ImpliedQuantity">ثانية واحدة</item>
         <item quantity="two" tools:ignore="ImpliedQuantity">ثانيتان</item>
-        <item quantity="few">%d ثوانٍ</item>
-        <item quantity="many">%d ثانية</item>
-        <item quantity="other">%d ثانية</item>
+        <item quantity="few">%s ثوانٍ</item>
+        <item quantity="many">%s ثانية</item>
+        <item quantity="other">%s ثانية</item>
     </plurals>
     <plurals name="min_duration_value">
-        <item quantity="zero">أقصر من %d ثانية</item>
+        <item quantity="zero">أقصر من %s ثانية</item>
         <item quantity="one" tools:ignore="ImpliedQuantity">أقصر من ثانية</item>
         <item quantity="two" tools:ignore="ImpliedQuantity">أقصر من ثانيتين</item>
-        <item quantity="few">أقصر من %d ثوانٍ</item>
-        <item quantity="many">أقصر من %d ثانية</item>
-        <item quantity="other">أقصر من %d ثانية</item>
+        <item quantity="few">أقصر من %s ثوانٍ</item>
+        <item quantity="many">أقصر من %s ثانية</item>
+        <item quantity="other">أقصر من %s ثانية</item>
     </plurals>
     <plurals name="rewind_seconds">
-        <item quantity="zero">رجوع %d ثانية</item>
+        <item quantity="zero">رجوع %s ثانية</item>
         <item quantity="one" tools:ignore="ImpliedQuantity">رجوع ثانية</item>
         <item quantity="two" tools:ignore="ImpliedQuantity">رجوع ثانيتين</item>
-        <item quantity="few">رجوع %d ثوانٍ</item>
-        <item quantity="many">رجوع %d ثانية</item>
-        <item quantity="other">رجوع %d ثانية</item>
+        <item quantity="few">رجوع %s ثوانٍ</item>
+        <item quantity="many">رجوع %s ثانية</item>
+        <item quantity="other">رجوع %s ثانية</item>
     </plurals>
     <plurals name="forward_seconds">
-        <item quantity="zero">تقديم %d ثانية</item>
+        <item quantity="zero">تقديم %s ثانية</item>
         <item quantity="one" tools:ignore="ImpliedQuantity">تقديم ثانية</item>
         <item quantity="two" tools:ignore="ImpliedQuantity">تقديم ثانيتين</item>
-        <item quantity="few">تقديم %d ثوانٍ</item>
-        <item quantity="many">تقديم %d ثانية</item>
-        <item quantity="other">تقديم %d ثانية</item>
+        <item quantity="few">تقديم %s ثوانٍ</item>
+        <item quantity="many">تقديم %s ثانية</item>
+        <item quantity="other">تقديم %s ثانية</item>
     </plurals>
 </resources>

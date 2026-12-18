@@ -23,7 +23,7 @@ T=com.ahmadksa.music.WalkthroughTest
 adb shell cmd uimode night no
 adb shell cmd locale set-app-locales $PKG --locales en; run en_light
 adb shell cmd uimode night yes
-adb shell cmd locale set-app-locales $PKG --locales ar; run ar_dark
+adb shell cmd locale set-app-locales $PKG --locales ar-SA; run ar_dark
 # The queue must survive a killed process.
 adb shell am force-stop $PKG; adb shell am start -W -n $PKG/com.ahmadksa.music.MainActivity; sleep 4; adb exec-out screencap -p > $OUT/30_restored_queue.png
 adb shell am force-stop $PKG

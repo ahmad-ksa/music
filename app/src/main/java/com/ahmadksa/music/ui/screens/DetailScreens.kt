@@ -1,5 +1,8 @@
 package com.ahmadksa.music.ui.screens
 
+import com.ahmadksa.music.ui.leftToRight
+import com.ahmadksa.music.ui.joinDetails
+import com.ahmadksa.music.ui.isolated
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +20,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
-import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DragHandle
@@ -70,7 +73,12 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 
 @Composable
 private fun songSummary(songs: List<Song>): String =
-    pluralStringResource(R.plurals.song_count, songs.size, songs.size) + " · " + formatDuration(songs.sumOf { it.durationMs })
+    joinDetails(
+        listOf(
+            pluralStringResource(R.plurals.song_count, songs.size, songs.size.toString()),
+            formatDuration(songs.sumOf { it.durationMs }),
+        ),
+    )
 
 /** Leaves the page when the thing it shows no longer exists, for example after its last song was deleted. */
 @Composable
@@ -88,7 +96,7 @@ fun AlbumScreen(id: Long) {
     if (album == null) return
     Page(
         title = album.title,
-        subtitle = listOfNotNull(album.artist, album.year.takeIf { it > 0 }?.toString()).joinToString(" · "),
+        subtitle = joinDetails(listOfNotNull(album.artist, album.year.takeIf { it > 0 }?.toString())),
         actions = { AddAllAction(album.songs) },
     ) { padding ->
         SongList(album.songs, padding, showTrackNumbers = album.songs.any { it.track % 1000 > 0 }) {
@@ -142,7 +150,7 @@ fun ArtistScreen(id: Long) {
     val albums = library.albums.filter { it.id in albumIds }
     Page(
         title = artist.name,
-        subtitle = pluralStringResource(R.plurals.album_count, albums.size, albums.size),
+        subtitle = pluralStringResource(R.plurals.album_count, albums.size, albums.size.toString()),
         actions = { AddAllAction(artist.songs) },
     ) { padding ->
         SongList(artist.songs, padding) {
@@ -175,7 +183,7 @@ fun FolderScreen(path: String) {
     val folder = library.folders.find { it.path == path }
     CloseWhenGone(library.loaded, folder != null)
     if (folder == null) return
-    Page(title = folder.name, subtitle = folder.path, actions = { AddAllAction(folder.songs) }) { padding ->
+    Page(title = folder.name, subtitle = folder.path.leftToRight(), actions = { AddAllAction(folder.songs) }) { padding ->
         SongList(folder.songs, padding) { CollectionActions(folder.songs) }
     }
 }
@@ -193,7 +201,7 @@ fun SmartListScreen(kind: SmartList) {
     val spec = when (kind) {
         SmartList.FAVORITES -> Spec(R.string.favorites, favorites, Icons.Rounded.Favorite, R.string.empty_favorites, R.string.empty_favorites_body)
         SmartList.RECENTLY_PLAYED -> Spec(R.string.recently_played, recent, Icons.Rounded.History, R.string.empty_history, R.string.empty_history_body)
-        SmartList.MOST_PLAYED -> Spec(R.string.most_played, most, Icons.AutoMirrored.Rounded.TrendingUp, R.string.empty_history, R.string.empty_history_body)
+        SmartList.MOST_PLAYED -> Spec(R.string.most_played, most, Icons.Rounded.Whatshot, R.string.empty_history, R.string.empty_history_body)
         SmartList.RECENTLY_ADDED -> Spec(R.string.recently_added, added, Icons.Rounded.NewReleases, R.string.empty_songs, R.string.empty_songs_body)
     }
     Page(
@@ -277,7 +285,7 @@ private fun ReorderSongs(initial: List<Song>, padding: PaddingValues, onChange: 
                     shapes = ListItemDefaults.segmentedShapes(i, songs.size),
                     verticalAlignment = Alignment.CenterVertically,
                     leadingContent = { SongArtwork(song, Modifier.size(48.dp), MaterialTheme.shapes.medium) },
-                    supportingContent = { Text(song.artist, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    supportingContent = { Text(song.artist.isolated(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     trailingContent = {
                         Box(
                             Modifier.size(48.dp).draggableHandle(
@@ -291,7 +299,7 @@ private fun ReorderSongs(initial: List<Song>, padding: PaddingValues, onChange: 
                         ) { Icon(Icons.Rounded.DragHandle, stringResource(R.string.drag_to_reorder)) }
                     },
                     modifier = Modifier.padding(horizontal = 12.dp),
-                ) { Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                ) { Text(song.title.isolated(), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
     }

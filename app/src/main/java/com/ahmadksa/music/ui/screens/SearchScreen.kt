@@ -1,5 +1,6 @@
 package com.ahmadksa.music.ui.screens
 
+import com.ahmadksa.music.ui.isolated
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -167,7 +168,7 @@ fun SearchScreen() {
                                 ) { Icon(Icons.Rounded.Close, stringResource(R.string.remove)) }
                             },
                             modifier = Modifier.padding(horizontal = 12.dp).animateItem(),
-                        ) { Text(text, maxLines = 1) }
+                        ) { Text(text.isolated(), maxLines = 1) }
                     }
                 }
                 return@LazyColumn
@@ -177,7 +178,7 @@ fun SearchScreen() {
                 item(key = "none") {
                     EmptyState(
                         Icons.Rounded.SearchOff,
-                        stringResource(R.string.no_results, searched.trim()),
+                        stringResource(R.string.no_results, searched.trim().isolated()),
                         stringResource(R.string.no_results_body),
                     )
                 }
@@ -202,7 +203,7 @@ fun SearchScreen() {
                         shapes = ListItemDefaults.segmentedShapes(i, hits.artists.size),
                         leadingContent = { SongArtwork(artist.songs.firstOrNull(), Modifier.size(52.dp), CircleShape) },
                         modifier = Modifier.padding(horizontal = 12.dp),
-                    ) { Text(artist.name) }
+                    ) { Text(artist.name.isolated()) }
                 }
             }
             if (hits.albums.isNotEmpty()) {

@@ -1,5 +1,7 @@
 package com.ahmadksa.music.widget
 
+import android.view.View
+import android.content.res.Resources
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -158,8 +160,10 @@ class PlayerWidget : GlanceAppWidget() {
     @Composable
     private fun Buttons(state: WidgetState, all: Boolean) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            // The launcher mirrors rows in Arabic. Swapping the ends keeps "next" on the right, where it points.
+            val mirrored = Resources.getSystem().configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
             if (all) {
-                Control(R.drawable.ic_previous, R.string.previous, WidgetAction.PREVIOUS, false)
+                if (mirrored) Next() else Previous()
                 Spacer(GlanceModifier.width(6.dp))
             }
             Control(
@@ -169,10 +173,16 @@ class PlayerWidget : GlanceAppWidget() {
             )
             if (all) {
                 Spacer(GlanceModifier.width(6.dp))
-                Control(R.drawable.ic_next, R.string.next, WidgetAction.NEXT, false)
+                if (mirrored) Previous() else Next()
             }
         }
     }
+
+    @Composable
+    private fun Previous() = Control(R.drawable.ic_previous, R.string.previous, WidgetAction.PREVIOUS, false)
+
+    @Composable
+    private fun Next() = Control(R.drawable.ic_next, R.string.next, WidgetAction.NEXT, false)
 
     @Composable
     private fun Control(icon: Int, label: Int, action: String, main: Boolean) {

@@ -138,7 +138,7 @@ class AppState(
     fun addToPlaylist(id: Long, name: String, songs: List<Song>) {
         app.scope.launch {
             val added = app.user.addToPlaylist(id, songs.map { it.id })
-            message(context.getString(if (added > 0) R.string.added_to_playlist else R.string.already_in_playlist, name))
+            message(context.getString(if (added > 0) R.string.added_to_playlist else R.string.already_in_playlist, name.isolated()))
         }
     }
 }
