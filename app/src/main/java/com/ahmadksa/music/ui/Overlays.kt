@@ -422,7 +422,11 @@ private fun SortSheet() {
     }
     SortOptions(
         SongSort.entries.map { it to it.label }, settings.songSort, settings.songSortDescending,
-        onSort = { sort -> update { it.copy(songSort = sort) } },
+        // Names start at A; dates, lengths and sizes start with the newest and biggest.
+        onSort = { sort ->
+            val names = sort == SongSort.TITLE || sort == SongSort.ARTIST || sort == SongSort.ALBUM
+            update { it.copy(songSort = sort, songSortDescending = !names) }
+        },
         onReverse = { value -> update { it.copy(songSortDescending = value) } },
     )
 }
@@ -436,7 +440,7 @@ private fun SortVideosSheet() {
     }
     SortOptions(
         VideoSort.entries.map { it to it.label }, settings.videoSort, settings.videoSortDescending,
-        onSort = { sort -> update { it.copy(videoSort = sort) } },
+        onSort = { sort -> update { it.copy(videoSort = sort, videoSortDescending = sort != VideoSort.TITLE) } },
         onReverse = { value -> update { it.copy(videoSortDescending = value) } },
     )
 }

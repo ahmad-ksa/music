@@ -51,6 +51,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
@@ -393,6 +394,17 @@ class PlaybackService : MediaLibraryService() {
             browser: MediaSession.ControllerInfo,
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<MediaItem>> {
+            if (params?.isRecent == true) {
+                // The system asks this to keep a "resume" card after the app is closed. People who want
+                // closing to mean closed do not get one.
+                return scope.future {
+                    if (app.settings.settings.first().background == BackgroundPlayback.ALWAYS) {
+                        LibraryResult.ofItem(folder(LAST_PLAYED, getString(R.string.app_name)), params)
+                    } else {
+                        LibraryResult.ofError(SessionError.ERROR_NOT_SUPPORTED)
+                    }
+                }
+            }
             val extras = Bundle().apply {
                 putInt(
                     MediaConstants.EXTRAS_KEY_CONTENT_STYLE_BROWSABLE,
@@ -432,6 +444,9 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = scope.future {
             val library = app.media.awaitLibrary()
             val children = when (parentId) {
+                LAST_PLAYED -> listOfNotNull(
+                    library.songsById[app.user.savedQueue().getOrNull(app.settings.snapshot().index)]?.toMediaItem(),
+                )
                 ROOT -> listOf(
                     folder(RECENT, getString(R.string.recently_played)),
                     folder(PLAYLISTS, getString(R.string.playlists)),
@@ -513,6 +528,7 @@ class PlaybackService : MediaLibraryService() {
         private val FAVORITE_COMMAND = SessionCommand("com.ahmadksa.music.FAVORITE", Bundle.EMPTY)
         private val SHUFFLE_COMMAND = SessionCommand("com.ahmadksa.music.SHUFFLE", Bundle.EMPTY)
         private const val ROOT = "root"
+        private const val LAST_PLAYED = "last_played"
         private const val RECENT = "recent"
         private const val PLAYLISTS = "playlists"
         private const val FAVORITES = "favorites"

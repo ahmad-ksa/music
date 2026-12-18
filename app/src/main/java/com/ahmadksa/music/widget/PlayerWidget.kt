@@ -1,5 +1,11 @@
 package com.ahmadksa.music.widget
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import android.text.TextUtils
 import android.os.Build
 import android.app.LocaleManager
@@ -82,8 +88,15 @@ class PlayerWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(Small, Wide, Large))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val state = loadState(context)
-        provideContent { GlanceTheme { Content(state) } }
+        val initial = loadState(context)
+        val player = context.container.player
+        provideContent {
+            // While a widget session is open, updates only redraw this block, so it has to watch the player.
+            val live by player.state.collectAsState()
+            var state by remember { mutableStateOf(initial) }
+            LaunchedEffect(live.nowPlaying?.songId, live.isPlaying) { state = loadState(context) }
+            GlanceTheme { Content(state) }
+        }
     }
 
     private suspend fun loadState(context: Context): WidgetState {

@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import com.ahmadksa.music.AppContainer
 import com.ahmadksa.music.R
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,8 @@ import kotlinx.coroutines.withContext
 fun rememberDeleter(app: AppContainer): (Deletion) -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val deletedText = stringResource(R.string.deleted_forever)
+    val failedText = stringResource(R.string.delete_failed)
     var pending by remember { mutableStateOf<Deletion?>(null) }
 
     fun finish(target: Deletion) {
@@ -44,8 +47,7 @@ fun rememberDeleter(app: AppContainer): (Deletion) -> Unit {
                 target.videoId?.let { app.user.forgetVideo(it) }
                 app.media.refresh()
             }
-            val text = if (gone) context.getString(R.string.deleted_forever, formatSize(target.sizeBytes))
-            else context.getString(R.string.delete_failed)
+            val text = if (gone) deletedText.format(formatSize(target.sizeBytes)) else failedText
             Toast.makeText(context, text, Toast.LENGTH_LONG).show()
         }
     }

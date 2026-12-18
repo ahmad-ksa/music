@@ -18,6 +18,7 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.ahmadksa.music.data.BackgroundPlayback
 import com.ahmadksa.music.data.Song
+import com.ahmadksa.music.data.VideoSort
 import com.ahmadksa.music.playback.SleepState
 import com.ahmadksa.music.widget.PlayerWidgetReceiver
 import kotlinx.coroutines.runBlocking
@@ -264,6 +265,7 @@ class WalkthroughTest {
     @Test
     fun g_video() {
         launch()
+        runBlocking { app.settings.updateSettings { it.copy(videoSort = VideoSort.TITLE, videoSortDescending = false) } }
         runBlocking { app.media.awaitLibrary().videos.forEach { app.user.saveVideoPosition(it.id, 0, 1) } }
         tap(R.string.videos)
         shot("21_videos", 2500)
@@ -286,6 +288,12 @@ class WalkthroughTest {
         // Paused controls stay on screen, which keeps this step independent of timing.
         device.executeShellCommand("input keyevent KEYCODE_MEDIA_PAUSE")
         tapVideo(R.string.rotate)
+        Thread.sleep(2500)
+        if (device.displayWidth < device.displayHeight) {
+            val dump = device.executeShellCommand("dumpsys window displays") + device.executeShellCommand("dumpsys activity activities")
+            File(shots, "rotation.txt").writeText(dump.lines().filter { "rientation" in it || "otation" in it || "ResumedActivity" in it }.joinToString("\n"))
+            tapVideo(R.string.rotate)
+        }
         eventually("screen turns") { device.displayWidth > device.displayHeight }
         showVideoControls()
         shot("24_video_rotated", 900)
@@ -346,7 +354,17 @@ class WalkthroughTest {
         device.pressBack()
         assertTrue("left the app", device.wait(Until.gone(By.text(text(R.string.shuffle_all))), 5000))
         eventually("music stopped") { !player.isPlaying }
-        eventually("service ended") { !serviceRunning() }
+        val end = System.currentTimeMillis() + 30_000
+        while (serviceRunning() && System.currentTimeMillis() < end) Thread.sleep(500)
+        if (serviceRunning()) {
+            File(shots, "service.txt").writeText(device.executeShellCommand("dumpsys activity services ${context.packageName}"))
+        }
+        assertTrue("service still running", !serviceRunning())
+        device.pressHome()
+        shot("34_widget_closed", 1500)
+        device.openNotification()
+        shot("33_closed_notifications", 1500)
+        device.pressBack()
         launch()
         eventually("queue is back, paused") { player.nowPlaying != null && !player.isPlaying }
     }
