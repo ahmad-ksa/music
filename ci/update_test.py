@@ -42,11 +42,18 @@ find("فتح الإعدادات"); shot("51_update_permission")
 tap("فتح الإعدادات"); time.sleep(3); shot("52_update_settings")
 adb("shell", "appops", "set", PKG, "REQUEST_INSTALL_PACKAGES", "allow")
 adb("shell", "input", "keyevent", "BACK")
-# The first time, Android asks for itself; the button label depends on its version.
 time.sleep(2); shot("53_update_progress")
-tap("Update", "Install", "تحديث", "تثبيت")
-end = time.time() + 60
-while version() != NEW and time.time() < end: time.sleep(1)
+# Android may or may not ask once more itself, depending on who installed the app before.
+end = time.time() + 120
+while version() != NEW and time.time() < end:
+    adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+    xml = adb("shell", "cat", "/sdcard/ui.xml")
+    m = "packageinstaller" in xml and re.search(r'text="(?:Update|Install)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+    if m:
+        a, b, c, d = map(int, m.groups())
+        shot("53_system_question")
+        adb("shell", "input", "tap", str((a + c) // 2), str((b + d) // 2))
+    time.sleep(1)
 print("after", version())
 if version() != NEW:
     shot("update_FAILED"); sys.exit("The new version was not installed")
